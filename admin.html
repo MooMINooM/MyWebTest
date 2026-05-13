@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏫</text></svg>">
+  <script>
+    tailwind.config = {
+      theme: { extend: { fontFamily: { sans: ['Sarabun', 'sans-serif'] } } }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    /* Sidebar scrollbar */
+    .sidebar-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .sidebar-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .sidebar-scroll::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.08);
+      border-radius: 99px;
+    }
+
+    .sidebar-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 0, 0, 0.15);
+    }
+
+    /* Menu group animation */
+    .menu-group-items {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease;
+      opacity: 0;
+    }
+
+    .menu-group-items.open {
+      max-height: 500px;
+      opacity: 1;
+    }
+
+    /* Active menu item — White clean theme */
+    .admin-menu-item.active {
+      background: #eef2ff;
+      color: #4338ca;
+      font-weight: 600;
+      border-left: 3px solid #6366f1;
+    }
+
+    /* Menu group header */
+    .menu-group-header {
+      transition: all 0.2s ease;
+    }
+
+    .menu-group-header:hover {
+      background: #f1f5f9;
+    }
+
+    .menu-group-header .chevron {
+      transition: transform 0.3s ease;
+    }
+
+    .menu-group-header.expanded .chevron {
+      transform: rotate(90deg);
+    }
+
+    /* Fade in animation */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(15px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Upload image button */
+    .upload-img-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 12px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1.5px dashed #cbd5e1;
+      background: #f8fafc;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .upload-img-btn:hover {
+      border-color: #6366f1;
+      background: #eef2ff;
+      color: #6366f1;
+    }
+
+    .upload-img-btn.uploading {
+      border-color: #6366f1;
+      background: #eef2ff;
+      color: #6366f1;
+      pointer-events: none;
+    }
+
+    .img-preview-thumb {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1.5px solid #e2e8f0;
+      flex-shrink: 0;
+      display: none;
+    }
+
+    .img-field-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .img-field-wrap input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .gdrive-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 11px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1.5px solid #e2e8f0;
+      background: #fff;
+      color: #64748b;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .gdrive-btn:hover {
+      border-color: #4285f4;
+      background: #f0f5ff;
+      color: #4285f4;
+    }
+
+    .gdrive-converted {
+      animation: gdrive-flash 0.5s ease;
+    }
+
+    @keyframes gdrive-flash {
+      0% {
+        background: #d1fae5;
+      }
+
+      100% {
+        background: transparent;
+      }
+    }
+
+    .animate-fade-in-up {
+      animation: fadeInUp 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    /* ── Layout fix: ใช้พื้นที่เต็ม ── */
+    #main-area .max-w-2xl,
+    #main-area .max-w-3xl,
+    #main-area .max-w-4xl,
+    #main-area .max-w-5xl {
+      max-width: 100% !important;
+      margin-left: 0 !important;
+      margin-right: 0 !important;
+    }
+
+    /* Modal backdrop */
+    @keyframes modalFadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    @keyframes modalSlideIn {
+      from {
+        opacity: 0;
+        transform: scale(0.95) translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+  </style>
+</head>
+
+<body class="flex h-screen bg-slate-50 overflow-hidden font-sans">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="w-[240px] bg-white flex flex-col z-20 border-r border-slate-200 flex-shrink-0">
+
+    <!-- Logo -->
+    <div class="p-5 flex items-center gap-3">
+      <div
+        class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white text-lg">
+        <i class="fa-solid fa-school"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-slate-800 text-base tracking-tight">Admin Panel</h1>
+        <p class="text-[10px] text-slate-400 font-medium tracking-wider uppercase">School Management</p>
+      </div>
+    </div>
+
+    <div class="h-px bg-slate-100 mx-4"></div>
+
+    <!-- Navigation -->
+    <nav class="flex-1 overflow-y-auto sidebar-scroll px-3 py-4 space-y-1">
+
+      <!-- Group 1: ข้อมูลสถานศึกษา -->
+      <div class="menu-group">
+        <button onclick="toggleGroup(this)"
+          class="menu-group-header w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-500 hover:text-slate-700 text-xs font-bold uppercase tracking-wider">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-school text-indigo-500 w-4 text-center"></i>
+            <span>ข้อมูลสถานศึกษา</span>
+          </div>
+          <i class="fa-solid fa-chevron-right chevron text-[8px] opacity-40"></i>
+        </button>
+        <div class="menu-group-items open">
+          <button onclick="loadSection('school_info')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-gear w-4 text-center text-xs"></i> ข้อมูลพื้นฐาน & เกี่ยวกับ ร.ร.
+          </button>
+        </div>
+      </div>
+
+      <!-- Group 2: บุคลากร & นักเรียน -->
+      <div class="menu-group">
+        <button onclick="toggleGroup(this)"
+          class="menu-group-header w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-500 hover:text-slate-700 text-xs font-bold uppercase tracking-wider">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-users text-emerald-500 w-4 text-center"></i>
+            <span>บุคลากร & นักเรียน</span>
+          </div>
+          <i class="fa-solid fa-chevron-right chevron text-[8px] opacity-40"></i>
+        </button>
+        <div class="menu-group-items open">
+          <button onclick="loadPersonnelSection()" id="menu-personnel"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-user-tie w-4 text-center text-xs"></i> บุคลากรปัจจุบัน
+          </button>
+          <button onclick="loadSection('personnel_history')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-clock-rotate-left w-4 text-center text-xs"></i> ทำเนียบบุคลากร
+          </button>
+          <button onclick="loadSection('student_data')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-chart-pie w-4 text-center text-xs"></i> ข้อมูลนักเรียน
+          </button>
+          <button onclick="loadSection('school_board')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-users-rectangle w-4 text-center text-xs"></i> คณะกรรมการสถานศึกษา
+          </button>
+          <button onclick="loadSection('student_council')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-user-graduate w-4 text-center text-xs"></i> สภานักเรียน
+          </button>
+        </div>
+      </div>
+
+      <!-- Group 3: ข่าวสาร & ผลงาน -->
+      <div class="menu-group">
+        <button onclick="toggleGroup(this)"
+          class="menu-group-header w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-500 hover:text-slate-700 text-xs font-bold uppercase tracking-wider">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-newspaper text-amber-500 w-4 text-center"></i>
+            <span>ข่าวสาร & ผลงาน</span>
+          </div>
+          <i class="fa-solid fa-chevron-right chevron text-[8px] opacity-40"></i>
+        </button>
+        <div class="menu-group-items open">
+          <button onclick="loadSection('news')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-newspaper w-4 text-center text-xs"></i> ข่าวสาร
+          </button>
+          <button onclick="loadSection('teacher_awards')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-medal w-4 text-center text-xs"></i> ผลงานครู
+          </button>
+          <button onclick="loadSection('student_awards')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-trophy w-4 text-center text-xs"></i> ผลงานนักเรียน
+          </button>
+          <button onclick="loadSection('school_awards')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-award w-4 text-center text-xs"></i> ผลงานโรงเรียน
+          </button>
+        </div>
+      </div>
+
+      <!-- Group 4: วิชาการ -->
+      <div class="menu-group">
+        <button onclick="toggleGroup(this)"
+          class="menu-group-header w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-500 hover:text-slate-700 text-xs font-bold uppercase tracking-wider">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-chart-line text-sky-500 w-4 text-center"></i>
+            <span>วิชาการ</span>
+          </div>
+          <i class="fa-solid fa-chevron-right chevron text-[8px] opacity-40"></i>
+        </button>
+        <div class="menu-group-items">
+          <button onclick="loadAcademicSection('onet')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-chart-line w-4 text-center text-xs text-emerald-500"></i> ผลสัมฤทธิ์ O-NET
+          </button>
+          <button onclick="loadAcademicSection('nt')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-chart-simple w-4 text-center text-xs text-blue-500"></i> ผลสัมฤทธิ์ NT
+          </button>
+          <button onclick="loadAcademicSection('rt')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-book-open w-4 text-center text-xs text-violet-500"></i> ผลสัมฤทธิ์ RT
+          </button>
+          <button onclick="loadSection('innovations')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-lightbulb w-4 text-center text-xs text-amber-500"></i> นวัตกรรม
+          </button>
+        </div>
+      </div>
+
+      <!-- Group 5: เอกสาร & ระบบ -->
+      <div class="menu-group">
+        <button onclick="toggleGroup(this)"
+          class="menu-group-header w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-500 hover:text-slate-700 text-xs font-bold uppercase tracking-wider">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-folder-open text-rose-500 w-4 text-center"></i>
+            <span>เอกสาร & ระบบ</span>
+          </div>
+          <i class="fa-solid fa-chevron-right chevron text-[8px] opacity-40"></i>
+        </button>
+        <div class="menu-group-items">
+          <button onclick="loadSection('eservices')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-link w-4 text-center text-xs text-orange-500"></i> ลิงก์ระบบสารสนเทศ
+          </button>
+          <button onclick="loadSection('documents')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-file-pdf w-4 text-center text-xs text-red-500"></i> เอกสารราชการ
+          </button>
+          <button onclick="loadSection('forms')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-file-lines w-4 text-center text-xs text-cyan-500"></i> แบบฟอร์ม
+          </button>
+        </div>
+      </div>
+
+      <!-- Group 6: ปฏิทิน & แกลลอรี่ -->
+      <div class="menu-group">
+        <button onclick="toggleGroup(this)"
+          class="menu-group-header w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-500 hover:text-slate-700 text-xs font-bold uppercase tracking-wider">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-images text-pink-500 w-4 text-center"></i>
+            <span>ปฏิทิน & แกลลอรี่</span>
+          </div>
+          <i class="fa-solid fa-chevron-right chevron text-[8px] opacity-40"></i>
+        </button>
+        <div class="menu-group-items">
+          <button onclick="loadSection('calendar_events')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-regular fa-calendar w-4 text-center text-xs text-indigo-500"></i> ปฏิทินกิจกรรม
+          </button>
+          <button onclick="loadSection('gallery_albums')"
+            class="admin-menu-item w-full text-left pl-9 pr-3 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-all text-sm">
+            <i class="fa-solid fa-images w-4 text-center text-xs text-pink-500"></i> จัดการแกลลอรี่
+          </button>
+        </div>
+      </div>
+
+      <!-- ระบบ ปพ. — แยกออกเป็นหน้า Hub แล้ว -->
+      <div class="px-1 pt-2">
+        <a href="paw-hub.html" target="_blank"
+          class="group flex items-center gap-3 w-full px-3 py-3 rounded-xl border-2 transition-all text-sm font-bold"
+          style="background:linear-gradient(135deg,#f0fdf9,#ecfeff);border-color:#99f6e4;color:#0f766e">
+          <div class="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110"
+            style="background:linear-gradient(135deg,#0f766e,#0e9e92)">
+            <i class="fa-solid fa-book-open text-white text-sm"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="leading-tight">ระบบ ปพ.</div>
+            <div class="text-[10px] font-medium mt-0.5" style="color:#5eead4">One Stop Service →</div>
+          </div>
+          <i class="fa-solid fa-arrow-up-right-from-square text-[10px] opacity-50 group-hover:opacity-100 flex-shrink-0"></i>
+        </a>
+      </div>
+
+    </nav>
+
+    <!-- Logout -->
+    <div class="p-3">
+      <div class="h-px bg-slate-100 mb-3"></div>
+      <button onclick="logout()"
+        class="w-full bg-slate-50 hover:bg-red-50 text-slate-500 hover:text-red-500 py-2.5 rounded-xl font-semibold transition-all flex justify-center items-center gap-2 text-sm border border-slate-200 hover:border-red-200">
+        <i class="fa-solid fa-sign-out-alt"></i> ออกจากระบบ
+      </button>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN AREA ============ -->
+  <div class="flex-1 flex flex-col overflow-hidden">
+
+    <!-- Top Header Bar -->
+    <header
+      class="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-6 flex-shrink-0">
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 text-sm text-slate-400">
+          <i class="fa-solid fa-house text-xs"></i>
+          <span>/</span>
+          <span id="breadcrumb-text" class="text-slate-700 font-semibold">Dashboard</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <div id="year-sem-badge"
+          class="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-indigo-50 border border-indigo-100 rounded-lg">
+          <i class="fa-solid fa-calendar-days text-indigo-400 text-xs"></i>
+          <span id="badge-year" class="text-xs font-bold text-indigo-700">—</span>
+          <span class="text-indigo-200 text-xs">·</span>
+          <span id="badge-sem" class="text-xs font-semibold text-indigo-500">ภาคเรียนที่ —</span>
+        </div>
+        <div class="text-right hidden sm:block">
+          <p class="text-xs text-slate-500 font-medium">ระบบจัดการข้อมูล</p>
+          <p class="text-[10px] text-slate-400" id="current-time"></p>
+        </div>
+        <div
+          class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white text-sm font-bold">
+          <i class="fa-solid fa-user"></i>
+        </div>
+      </div>
+    </header>
+
+    <!-- Content Area -->
+    <main class="flex-1 p-5 lg:p-6 overflow-y-auto bg-slate-50/50" id="main-area">
+      <div class="h-full flex items-center justify-center text-slate-400 flex-col animate-fade-in-up">
+        <div
+          class="w-20 h-20 rounded-2xl bg-white border border-slate-200 flex items-center justify-center mb-5">
+          <i class="fa-solid fa-school-circle-check text-4xl text-indigo-200"></i>
+        </div>
+        <p class="text-lg font-semibold text-slate-600 mb-1">ยินดีต้อนรับสู่ระบบจัดการ</p>
+        <p class="text-sm text-slate-400">เลือกเมนูทางซ้ายเพื่อเริ่มจัดการข้อมูล</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============ MODAL ============ -->
+  <div id="modal"
+    class="fixed inset-0 bg-slate-900/40 hidden z-50 flex items-center justify-center backdrop-blur-sm p-4"
+    style="animation: modalFadeIn 0.2s ease">
+    <div
+      class="bg-white p-0 rounded-xl w-full max-w-lg max-h-[90vh] overflow-hidden border border-slate-200"
+      style="animation: modalSlideIn 0.3s cubic-bezier(0.4,0,0.2,1) forwards">
+      <!-- Modal Header -->
+      <div
+        class="flex justify-between items-center px-6 py-4 bg-slate-50 border-b border-slate-200">
+        <h2 id="modal-title" class="font-bold text-lg text-slate-800 flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center">
+            <i class="fa-solid fa-pen-to-square text-indigo-500 text-sm"></i>
+          </div>
+          จัดการข้อมูล
+        </h2>
+        <button onclick="closeModal()"
+          class="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-red-50 text-slate-400 hover:text-red-500 flex items-center justify-center transition-all">
+          <i class="fa-solid fa-times text-sm"></i>
+        </button>
+      </div>
+      <!-- Modal Body -->
+      <div class="px-6 py-5 overflow-y-auto max-h-[60vh]">
+        <form id="data-form" class="space-y-4">
+          <input type="hidden" name="id" id="field-id">
+          <div id="form-fields"></div>
+        </form>
+      </div>
+      <!-- Modal Footer -->
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex gap-3">
+        <button onclick="submitForm()"
+          class="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white px-5 py-2.5 rounded-xl flex-1 font-bold shadow-lg shadow-indigo-500/20 transition-all hover:shadow-xl hover:shadow-indigo-500/30 text-sm">
+          <i class="fa-solid fa-check mr-1"></i> บันทึกข้อมูล
+        </button>
+        <button onclick="closeModal()"
+          class="bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 px-5 py-2.5 rounded-xl font-semibold transition-all text-sm">
+          ยกเลิก
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS Modules -->
+  <script src="js/admin-core.js"></script>
+  <script src="js/admin-school.js"></script>
+  <script src="js/admin-personnel.js"></script>
+  <script src="js/admin-paw.js"></script>
+
+
+  <!-- ===== Permanent Modals: Promotion Plan ===== -->
+  <!-- ===== Modal เลื่อนชั้นนักเรียน (Promotion Plan) ===== -->
+  <div id="promote-modal"
+    class="fixed inset-0 bg-slate-900/40 hidden z-50 flex items-center justify-center backdrop-blur-sm p-4">
+    <div class="bg-white rounded-xl w-full max-w-2xl overflow-hidden border border-slate-200">
+
+      <!-- Header + step indicator -->
+      <div class="flex justify-between items-center px-6 py-4 border-b bg-violet-50">
+        <div>
+          <h3 class="font-bold text-violet-800 flex items-center gap-2 text-base">
+            <i class="fa-solid fa-graduation-cap text-violet-500"></i> เลื่อนชั้นนักเรียน
+          </h3>
+          <div class="flex items-center gap-2 mt-2">
+            <span id="step-dot-1" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-violet-600 text-white">1
+              สร้างแผน</span>
+            <span class="text-slate-300 text-xs">›</span>
+            <span id="step-dot-2" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-500">2
+              ตรวจสอบ</span>
+            <span class="text-slate-300 text-xs">›</span>
+            <span id="step-dot-3" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-500">3
+              ยืนยัน</span>
+          </div>
+        </div>
+        <button onclick="closePromoteModal()"
+          class="w-8 h-8 rounded-lg bg-white hover:bg-red-50 text-slate-400 hover:text-red-500 flex items-center justify-center transition">
+          <i class="fa-solid fa-times text-sm"></i>
+        </button>
+      </div>
+
+      <!-- ขั้น 1: เลือกปี + สร้างแผน -->
+      <div id="prm-step-1" class="px-6 py-5 space-y-4">
+        <div class="flex gap-3 bg-blue-50 border border-blue-200 rounded-xl p-4">
+          <i class="fa-solid fa-circle-info text-blue-500 mt-0.5 shrink-0"></i>
+          <div class="text-sm text-blue-800 leading-relaxed">
+            ระบบจะ <strong>ถ่ายภาพนิ่งรายชื่อนักเรียน</strong> ทุกคนทุกห้อง ณ วินาทีนี้ และ auto-map
+            ห้องปลายทางให้อัตโนมัติ คุณสามารถแก้ mapping ได้ในขั้นถัดไป ก่อนกด execute จริง
+          </div>
+        </div>
+        <div class="bg-violet-50 border border-violet-200 rounded-xl px-4 py-3 flex items-center justify-between">
+          <div>
+            <p id="prm-year-label" class="text-sm font-bold text-violet-800">กำลังโหลดปีการศึกษา...</p>
+            <p class="text-xs text-violet-500 mt-0.5">ระบบใช้ปีจาก school_settings อัตโนมัติ</p>
+          </div>
+          <!-- hidden select สำหรับ JS อ่านค่า -->
+          <select id="prm-year" class="hidden"></select>
+          <i class="fa-solid fa-calendar-check text-violet-400 text-xl"></i>
+        </div>
+        <div class="flex justify-end pt-2">
+          <button id="prm-create-btn" onclick="createPlan()"
+            class="flex items-center gap-2 px-5 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-sm font-semibold shadow transition">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> สร้างแผนเลื่อนชั้น
+          </button>
+        </div>
+      </div>
+
+      <!-- ขั้น 2: ตรวจสอบ mapping -->
+      <div id="prm-step-2" class="hidden px-6 py-5 space-y-4">
+        <div class="flex gap-3 bg-amber-50 border border-amber-200 rounded-xl p-3">
+          <i class="fa-solid fa-pen-to-square text-amber-500 shrink-0 mt-0.5"></i>
+          <p class="text-sm text-amber-800">ตรวจสอบและแก้ mapping ได้ที่นี่ก่อน
+            ยังไม่มีอะไรเปลี่ยนแปลงในระบบจริง</p>
+        </div>
+        <div id="prm-rooms-table" class="overflow-auto max-h-72 rounded-xl border border-slate-200">
+          <table class="w-full text-sm">
+            <thead class="bg-violet-50 border-b border-violet-100 sticky top-0">
+              <tr>
+                <th class="px-3 py-2 text-left text-xs font-bold text-violet-700">ห้องต้นทาง</th>
+                <th class="px-3 py-2 text-center text-xs font-bold text-slate-400">จำนวน</th>
+                <th class="px-3 py-2 text-left text-xs font-bold text-violet-700">ห้องปลายทาง</th>
+                <th class="px-3 py-2 text-center text-xs font-bold text-slate-400">รายชื่อ</th>
+              </tr>
+            </thead>
+            <tbody id="prm-rooms-body" class="divide-y divide-slate-50"></tbody>
+          </table>
+        </div>
+        <div class="flex justify-between pt-2">
+          <button onclick="goStep(1)" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl transition">
+            <i class="fa-solid fa-arrow-left mr-1"></i> ย้อนกลับ
+          </button>
+          <button onclick="goStep3FromStep2()"
+            class="flex items-center gap-2 px-5 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-sm font-semibold shadow transition">
+            ถัดไป — ยืนยัน <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- ขั้น 3: ยืนยัน + ใส่รหัส -->
+      <div id="prm-step-3" class="hidden px-6 py-5 space-y-4">
+        <div class="flex gap-3 bg-red-50 border border-red-200 rounded-xl p-4">
+          <i class="fa-solid fa-triangle-exclamation text-red-500 mt-0.5 shrink-0"></i>
+          <div class="text-sm text-red-800">
+            <p class="font-semibold mb-1">ขั้นตอนสุดท้าย — ไม่สามารถย้อนกลับได้</p>
+            <p>เมื่อกด execute ระบบจะย้ายนักเรียนตามแผนที่สร้างไว้ทันที และล็อกแผนนี้ถาวร</p>
+          </div>
+        </div>
+        <div id="prm-summary"
+          class="bg-slate-50 rounded-xl border border-slate-200 p-4 text-sm text-slate-600 space-y-1"></div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+          <label class="block text-xs font-semibold text-slate-600">
+            <i class="fa-solid fa-lock mr-1 text-slate-400"></i> ยืนยันด้วยรหัสผ่าน Admin
+          </label>
+          <input id="prm-admin-pass" type="password" placeholder="ใส่รหัสผ่าน admin เพื่อยืนยัน"
+            class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-violet-300">
+          <p id="prm-pass-err" class="text-xs text-red-500 hidden"></p>
+        </div>
+        <div class="flex justify-between pt-2">
+          <button onclick="goStep(2)" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl transition">
+            <i class="fa-solid fa-arrow-left mr-1"></i> ย้อนกลับ
+          </button>
+          <button id="prm-execute-btn" onclick="executePlan()"
+            class="flex items-center gap-2 px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold shadow transition">
+            <i class="fa-solid fa-graduation-cap"></i> Execute เลื่อนชั้น
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Sub-modal: preview รายชื่อนักเรียนในห้อง -->
+  <div id="prm-students-modal" class="fixed inset-0 bg-slate-900/50 hidden z-[60] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="flex justify-between items-center px-5 py-3 border-b bg-slate-50">
+        <h4 id="prm-students-title" class="font-semibold text-slate-700 text-sm"></h4>
+        <button onclick="document.getElementById('prm-students-modal').classList.add('hidden')"
+          class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-red-50 text-slate-400 hover:text-red-500 flex items-center justify-center transition">
+          <i class="fa-solid fa-times text-xs"></i>
+        </button>
+      </div>
+      <div id="prm-students-list" class="px-4 py-3 max-h-80 overflow-y-auto space-y-1 text-xs text-slate-600">
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Permanent Modal: นำเข้านักเรียนจาก Excel (DMC) ===== -->
+  <div id="import-students-modal" class="fixed inset-0 bg-black/50 z-[60] hidden items-center justify-center backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <!-- Header -->
+      <div class="flex justify-between items-center px-6 py-4 border-b bg-white flex-shrink-0">
+        <h3 class="font-bold text-slate-800 flex items-center gap-2 text-base">
+          <i class="fa-solid fa-file-import text-sky-600 text-sm"></i> นำเข้านักเรียนจาก Excel (DMC/SchoolMIS)
+        </h3>
+        <button onclick="closeImportStudents()"
+          class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-50 text-slate-400 hover:text-red-500 flex items-center justify-center transition">
+          <i class="fa-solid fa-times text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Step indicator -->
+      <div class="px-6 py-3 border-b bg-slate-50 flex-shrink-0">
+        <div class="flex items-center gap-2 text-xs">
+          <span id="imp-step1-badge" class="px-2.5 py-1 rounded-full font-semibold bg-sky-600 text-white">1</span>
+          <span id="imp-step1-label" class="font-semibold text-sky-600">เลือกไฟล์</span>
+          <i class="fa-solid fa-chevron-right text-slate-300 text-[10px]"></i>
+          <span id="imp-step2-badge" class="px-2.5 py-1 rounded-full font-semibold bg-slate-200 text-slate-500">2</span>
+          <span id="imp-step2-label" class="text-slate-400">ตรวจสอบข้อมูล</span>
+          <i class="fa-solid fa-chevron-right text-slate-300 text-[10px]"></i>
+          <span id="imp-step3-badge" class="px-2.5 py-1 rounded-full font-semibold bg-slate-200 text-slate-500">3</span>
+          <span id="imp-step3-label" class="text-slate-400">นำเข้า</span>
+        </div>
+      </div>
+
+      <!-- Body (scroll) -->
+      <div class="overflow-y-auto flex-1 p-6">
+
+        <!-- Step 1: Upload -->
+        <div id="imp-panel-1">
+          <div id="imp-dropzone"
+            class="border-2 border-dashed border-sky-300 rounded-2xl p-12 text-center cursor-pointer hover:bg-sky-50 hover:border-sky-400 transition"
+            onclick="document.getElementById('imp-file-input').click()"
+            ondragover="event.preventDefault();this.classList.add('bg-sky-50')"
+            ondragleave="this.classList.remove('bg-sky-50')"
+            ondrop="event.preventDefault();this.classList.remove('bg-sky-50');importHandleFile(event.dataTransfer.files[0])">
+            <i class="fa-solid fa-cloud-arrow-up text-4xl text-sky-400 mb-3"></i>
+            <p class="font-semibold text-slate-700">ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์</p>
+            <p class="text-sm text-slate-400 mt-1">รองรับไฟล์ .xlsx จาก DMC / SchoolMIS</p>
+          </div>
+          <input type="file" id="imp-file-input" accept=".xlsx,.xls" class="hidden"
+            onchange="importHandleFile(this.files[0])">
+        </div>
+
+        <!-- Step 2: Preview -->
+        <div id="imp-panel-2" class="hidden space-y-4">
+          <div id="imp-summary" class="grid grid-cols-3 gap-3"></div>
+          <div id="imp-class-map" class="hidden">
+            <p class="text-xs font-bold text-slate-500 mb-2 uppercase tracking-wider">จับคู่ห้องเรียน</p>
+            <div id="imp-class-map-rows" class="space-y-2"></div>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-slate-500 mb-2 uppercase tracking-wider">ตัวอย่างข้อมูล (5 แถวแรก)</p>
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-50">
+                  <tr id="imp-preview-head"></tr>
+                </thead>
+                <tbody id="imp-preview-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="imp-dup-warn" class="hidden flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
+            <i class="fa-solid fa-triangle-exclamation flex-shrink-0 mt-0.5"></i>
+            <div id="imp-dup-msg"></div>
+          </div>
+        </div>
+
+        <!-- Step 3: Result -->
+        <div id="imp-panel-3" class="hidden text-center py-10">
+          <div id="imp-result-icon" class="text-5xl mb-3"></div>
+          <p id="imp-result-title" class="text-lg font-bold text-slate-800 mb-1"></p>
+          <p id="imp-result-sub" class="text-sm text-slate-500"></p>
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <div class="px-6 py-4 border-t bg-slate-50 flex justify-between items-center flex-shrink-0">
+        <button id="imp-btn-back" onclick="importGoStep(1)" class="hidden px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">
+          <i class="fa-solid fa-arrow-left mr-1"></i> กลับ
+        </button>
+        <div class="ml-auto flex gap-2">
+          <button onclick="closeImportStudents()" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">ปิด</button>
+          <button id="imp-btn-next" onclick="importGoStep(2)" class="hidden px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-sm font-semibold shadow transition flex items-center gap-2">
+            ถัดไป <i class="fa-solid fa-arrow-right text-xs"></i>
+          </button>
+          <button id="imp-btn-import" onclick="importExecute()" class="hidden px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow transition flex items-center gap-2">
+            <i class="fa-solid fa-file-import text-xs"></i> นำเข้าเลย
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Permanent Modal: เพิ่ม/แก้ไขช่วงเวลา (Timetable) ===== -->
+  <div id="tt-period-modal" class="fixed inset-0 bg-black/40 z-[55] hidden items-center justify-center backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="flex justify-between items-center px-6 py-4 border-b bg-white">
+        <h3 id="tt-m-title" class="font-bold text-slate-800 flex items-center gap-2 text-base">
+          <i class="fa-solid fa-clock text-sky-500 text-sm"></i> เพิ่มช่วงเวลา
+        </h3>
+        <button onclick="document.getElementById('tt-period-modal').classList.add('hidden');document.getElementById('tt-period-modal').classList.remove('flex')"
+          class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-50 text-slate-400 hover:text-red-500 flex items-center justify-center transition">
+          <i class="fa-solid fa-times text-sm"></i>
+        </button>
+      </div>
+      <div class="px-6 py-5 space-y-4">
+        <input type="hidden" id="tt-m-idx">
+        <!-- เวลา -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">เวลาเริ่ม <span class="text-red-500">*</span></label>
+            <input id="tt-m-start" type="time" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-sky-300 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">เวลาสิ้นสุด <span class="text-red-500">*</span></label>
+            <input id="tt-m-end" type="time" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-sky-300 outline-none">
+          </div>
+        </div>
+        <!-- label -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">ชื่อกิจกรรม / ป้ายกำกับ</label>
+          <input id="tt-m-label" type="text" placeholder="ไม่ระบุ = คาบปกติ"
+            class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-sky-300 outline-none">
+        </div>
+        <!-- is_break toggle -->
+        <label class="flex items-center gap-3 cursor-pointer select-none py-2 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 transition">
+          <input type="checkbox" id="tt-m-break" onchange="_ttToggleBreak()"
+            class="w-4 h-4 accent-amber-500 cursor-pointer">
+          <div>
+            <p class="text-sm font-semibold text-slate-700">กิจกรรมพิเศษ / พัก</p>
+            <p class="text-[11px] text-slate-400">ไม่สามารถมอบหมายวิชาในช่องนี้ได้</p>
+          </div>
+        </label>
+        <!-- days_of_week (แสดงเฉพาะตอน is_break) -->
+        <div id="tt-m-days-row" style="opacity:0.35;pointer-events:none">
+          <label class="block text-xs font-semibold text-slate-500 mb-2">แสดงเฉพาะวัน <span class="font-normal text-slate-400">(ไม่เลือก = ทุกวัน)</span></label>
+          <div class="flex gap-2 flex-wrap">
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-yellow-50 hover:border-yellow-300 has-[:checked]:bg-yellow-50 has-[:checked]:border-yellow-400 transition text-xs font-semibold text-slate-600 select-none">
+              <input type="checkbox" class="tt-m-day w-3.5 h-3.5 accent-yellow-500" value="1"> จ
+            </label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-pink-50 hover:border-pink-300 has-[:checked]:bg-pink-50 has-[:checked]:border-pink-400 transition text-xs font-semibold text-slate-600 select-none">
+              <input type="checkbox" class="tt-m-day w-3.5 h-3.5 accent-pink-500" value="2"> อ
+            </label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-emerald-50 hover:border-emerald-300 has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-400 transition text-xs font-semibold text-slate-600 select-none">
+              <input type="checkbox" class="tt-m-day w-3.5 h-3.5 accent-emerald-500" value="3"> พ
+            </label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-orange-50 hover:border-orange-300 has-[:checked]:bg-orange-50 has-[:checked]:border-orange-400 transition text-xs font-semibold text-slate-600 select-none">
+              <input type="checkbox" class="tt-m-day w-3.5 h-3.5 accent-orange-500" value="4"> พฤ
+            </label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-blue-50 hover:border-blue-300 has-[:checked]:bg-blue-50 has-[:checked]:border-blue-400 transition text-xs font-semibold text-slate-600 select-none">
+              <input type="checkbox" class="tt-m-day w-3.5 h-3.5 accent-blue-500" value="5"> ศ
+            </label>
+          </div>
+        </div>
+        <!-- color picker (แสดงเฉพาะตอน is_break) -->
+        <div id="tt-m-color-row" class="flex items-center gap-3" style="opacity:0.35">
+          <label class="text-xs font-semibold text-slate-500 flex-shrink-0">สีแสดงผล</label>
+          <input type="color" id="tt-m-color" value="#6366f1"
+            class="w-10 h-9 rounded-lg border border-slate-200 cursor-pointer p-0.5">
+          <div class="flex gap-1.5 flex-wrap">
+            <button type="button" onclick="document.getElementById('tt-m-color').value='#6366f1'"
+              class="w-6 h-6 rounded-md border-2 border-white shadow-sm" style="background:#6366f1" title="Indigo"></button>
+            <button type="button" onclick="document.getElementById('tt-m-color').value='#f59e0b'"
+              class="w-6 h-6 rounded-md border-2 border-white shadow-sm" style="background:#f59e0b" title="Amber"></button>
+            <button type="button" onclick="document.getElementById('tt-m-color').value='#10b981'"
+              class="w-6 h-6 rounded-md border-2 border-white shadow-sm" style="background:#10b981" title="Emerald"></button>
+            <button type="button" onclick="document.getElementById('tt-m-color').value='#ef4444'"
+              class="w-6 h-6 rounded-md border-2 border-white shadow-sm" style="background:#ef4444" title="Red"></button>
+            <button type="button" onclick="document.getElementById('tt-m-color').value='#8b5cf6'"
+              class="w-6 h-6 rounded-md border-2 border-white shadow-sm" style="background:#8b5cf6" title="Purple"></button>
+            <button type="button" onclick="document.getElementById('tt-m-color').value='#06b6d4'"
+              class="w-6 h-6 rounded-md border-2 border-white shadow-sm" style="background:#06b6d4" title="Cyan"></button>
+          </div>
+        </div>
+      </div>
+      <div class="px-6 py-4 border-t bg-slate-50/50 flex justify-end gap-2">
+        <button onclick="document.getElementById('tt-period-modal').classList.add('hidden');document.getElementById('tt-period-modal').classList.remove('flex')"
+          class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">ยกเลิก</button>
+        <button onclick="ttSavePeriodModal()"
+          class="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-sm font-semibold shadow transition flex items-center gap-2">
+          <i class="fa-solid fa-check"></i> ตกลง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Permanent Modal: เพิ่ม/แก้ไขห้องเรียน ===== -->
+  <div id="cls-modal" class="fixed inset-0 bg-black/40 z-[55] hidden items-center justify-center backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <!-- Header -->
+      <div class="flex justify-between items-center px-6 py-4 border-b bg-white">
+        <h3 id="cls-modal-title" class="font-bold text-slate-800 flex items-center gap-2 text-base">
+          <i class="fa-solid fa-school text-teal-600 text-sm"></i> เพิ่มห้องเรียน
+        </h3>
+        <button onclick="document.getElementById('cls-modal').classList.add('hidden');document.getElementById('cls-modal').classList.remove('flex')"
+          class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-50 text-slate-400 hover:text-red-500 flex items-center justify-center transition">
+          <i class="fa-solid fa-times text-sm"></i>
+        </button>
+      </div>
+      <!-- Tabs (แสดงเฉพาะตอน add) -->
+      <div id="cls-tabs" class="px-6 pt-5">
+        <div class="grid grid-cols-2 bg-slate-100 rounded-xl p-1 gap-1">
+          <button id="cls-tab-single" onclick="switchAddClsTab('single')"
+            class="py-2 px-4 rounded-lg text-sm font-semibold bg-teal-600 text-white transition">ห้องเดียว</button>
+          <button id="cls-tab-bulk" onclick="switchAddClsTab('bulk')"
+            class="py-2 px-4 rounded-lg text-sm font-semibold text-slate-500 hover:text-slate-700 transition">หลายห้องพร้อมกัน</button>
+        </div>
+      </div>
+      <!-- Body -->
+      <div class="px-6 py-5 space-y-4">
+        <input type="hidden" id="cls-id">
+        <!-- ชั้นเรียน dropdown รวม ระดับ+ชั้น -->
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1.5">ชั้นเรียน <span class="text-red-500">*</span></label>
+          <select id="cls-level-grade" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white">
+            <option value="">— เลือกชั้น —</option>
+            <optgroup label="ประถมศึกษา">
+              <option value="ประถม_1">ประถมศึกษาปีที่ 1 (ป.1)</option>
+              <option value="ประถม_2">ประถมศึกษาปีที่ 2 (ป.2)</option>
+              <option value="ประถม_3">ประถมศึกษาปีที่ 3 (ป.3)</option>
+              <option value="ประถม_4">ประถมศึกษาปีที่ 4 (ป.4)</option>
+              <option value="ประถม_5">ประถมศึกษาปีที่ 5 (ป.5)</option>
+              <option value="ประถม_6">ประถมศึกษาปีที่ 6 (ป.6)</option>
+            </optgroup>
+            <optgroup label="มัธยมศึกษาตอนต้น">
+              <option value="มัธยม_1">มัธยมศึกษาปีที่ 1 (ม.1)</option>
+              <option value="มัธยม_2">มัธยมศึกษาปีที่ 2 (ม.2)</option>
+              <option value="มัธยม_3">มัธยมศึกษาปีที่ 3 (ม.3)</option>
+            </optgroup>
+            <optgroup label="อนุบาล">
+              <option value="อนุบาล_1">อนุบาลปีที่ 1 (อ.1)</option>
+              <option value="อนุบาล_2">อนุบาลปีที่ 2 (อ.2)</option>
+              <option value="อนุบาล_3">อนุบาลปีที่ 3 (อ.3)</option>
+            </optgroup>
+          </select>
+        </div>
+        <!-- Single: ห้องที่ -->
+        <div id="cls-field-room">
+          <label class="block text-sm font-semibold text-slate-700 mb-1.5">ห้องที่ <span class="text-red-500">*</span></label>
+          <input id="cls-room" type="number" min="1" max="20" placeholder="1"
+            class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+        </div>
+        <!-- Bulk: จำนวนห้อง -->
+        <div id="cls-field-count" class="hidden">
+          <label class="block text-sm font-semibold text-slate-700 mb-1.5">จำนวนห้อง <span class="text-red-500">*</span></label>
+          <div class="flex items-center gap-3">
+            <input id="cls-count" type="number" min="1" max="10" placeholder="3"
+              class="w-28 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+            <span class="text-sm text-slate-400">ห้อง (สูงสุด 10)</span>
+          </div>
+        </div>
+      </div>
+      <!-- Footer -->
+      <div class="px-6 py-4 border-t flex justify-between items-center bg-slate-50/50">
+        <button id="cls-delete-btn" onclick="deleteClassroom()"
+          class="hidden text-red-500 hover:text-red-700 text-sm font-semibold px-4 py-2 hover:bg-red-50 rounded-xl transition">
+          <i class="fa-solid fa-trash mr-1"></i> ลบ
+        </button>
+        <div class="flex gap-2 ml-auto">
+          <button onclick="document.getElementById('cls-modal').classList.add('hidden');document.getElementById('cls-modal').classList.remove('flex')"
+            class="px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-100 rounded-xl transition font-medium">ยกเลิก</button>
+          <button onclick="saveClassroom()"
+            class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-semibold shadow transition flex items-center gap-2">
+            <i class="fa-solid fa-floppy-disk"></i> บันทึก
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Permanent Modal: จัดตารางสอน (มอบหมายวิชา) ===== -->
+  <!-- วางไว้นอก #main-area เพื่อให้ fixed inset-0 ทำงานถูกต้องทุกเบราว์เซอร์ -->
+  <div id="schedule-modal" class="fixed inset-0 bg-slate-900/40 z-[55] hidden items-center justify-center backdrop-blur-[2px] transition-opacity duration-200">
+    <div class="bg-white rounded-2xl w-full max-w-sm mx-4 shadow-xl overflow-hidden transition-all duration-200 scale-95 opacity-0" id="schedule-modal-content">
+      <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-500 flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-calendar-plus text-sm"></i>
+              </div>
+              <div>
+                  <h3 class="font-bold text-slate-800 text-sm">จัดการคาบเรียน</h3>
+                  <p class="text-xs text-slate-500"><span id="modal-day-name" class="font-semibold text-indigo-600"></span> คาบที่ <span id="modal-period" class="font-semibold text-indigo-600"></span></p>
+              </div>
+          </div>
+          <button id="btn-modal-delete" onclick="clearScheduleCell()" class="hidden w-7 h-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-500 flex items-center justify-center transition">
+               <i class="fa-solid fa-trash-can text-xs"></i>
+          </button>
+      </div>
+      <div class="p-5 space-y-3">
+          <input type="hidden" id="modal-day-val">
+          <input type="hidden" id="modal-period-val">
+          <input type="hidden" id="modal-schedule-id">
+
+          <!-- Toggle: บูรณาการ -->
+          <label class="flex items-center gap-3 cursor-pointer select-none py-2 px-3 rounded-xl border border-slate-200 hover:bg-indigo-50/40 transition">
+            <div class="relative flex-shrink-0">
+              <input type="checkbox" id="modal-integrated" onchange="onModalIntegratedChange()" class="sr-only peer">
+              <div class="w-9 h-5 bg-slate-200 peer-checked:bg-indigo-500 rounded-full transition-colors"></div>
+              <div class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4"></div>
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-slate-700">คาบบูรณาการ (2 วิชาใน 1 คาบ)</p>
+            </div>
+          </label>
+
+          <!-- Select Grade/Level -->
+          <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">ระดับชั้น</label>
+              <select id="modal-level" onchange="onModalFilterChange()" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-300 outline-none transition">
+                  <option value="">— เลือกระดับชั้น —</option>
+                  <optgroup label="ประถมศึกษา">
+                      <option value="ประถม_1">ป.1</option>
+                      <option value="ประถม_2">ป.2</option>
+                      <option value="ประถม_3">ป.3</option>
+                      <option value="ประถม_4">ป.4</option>
+                      <option value="ประถม_5">ป.5</option>
+                      <option value="ประถม_6">ป.6</option>
+                  </optgroup>
+                  <optgroup label="มัธยมศึกษาตอนต้น">
+                      <option value="มัธยม_1">ม.1</option>
+                      <option value="มัธยม_2">ม.2</option>
+                      <option value="มัธยม_3">ม.3</option>
+                  </optgroup>
+              </select>
+          </div>
+          <!-- Select Group / กลุ่มสาระ -->
+          <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">กลุ่มสาระการเรียนรู้</label>
+              <select id="modal-group" onchange="onModalGroupChange()" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-300 outline-none transition disabled:opacity-50 disabled:bg-slate-50" disabled>
+                  <option value="">— เลือกชั้นก่อน —</option>
+              </select>
+          </div>
+          <!-- Select Subject 1 (วิชาหลัก) -->
+          <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1" id="modal-subj-label">รายวิชา</label>
+              <select id="modal-subj" onchange="onModalSubjChange()" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-300 outline-none transition disabled:opacity-50 disabled:bg-slate-50" disabled>
+                  <option value="">— เลือกระดับชั้นก่อน —</option>
+              </select>
+          </div>
+          <!-- Select Subject 2 (บูรณาการ — ซ่อนตอนปกติ) -->
+          <div id="modal-subj2-row" class="hidden">
+              <label class="block text-xs font-semibold text-slate-500 mb-1">รายวิชาที่ 2 (บูรณาการ)</label>
+              <select id="modal-subj2" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-violet-300 outline-none transition disabled:opacity-50 disabled:bg-slate-50" disabled>
+                  <option value="">— เลือกวิชาหลักก่อน —</option>
+              </select>
+          </div>
+          <!-- Select Class -->
+          <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">ห้องเรียน</label>
+              <select id="modal-class" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-300 outline-none transition disabled:opacity-50 disabled:bg-slate-50" disabled>
+                   <option value="">— เลือกวิชาก่อน —</option>
+              </select>
+          </div>
+          <!-- Co-teacher (บูรณาการ — ซ่อนตอนปกติ) -->
+          <div id="modal-coteacher-row" class="hidden">
+              <label class="block text-xs font-semibold text-slate-500 mb-1">
+                ครูผู้สอนร่วม
+                <span class="font-normal text-slate-400">(ไม่เลือก = ครูคนเดียวสอนทั้ง 2 วิชา)</span>
+              </label>
+              <select id="modal-coteacher" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-violet-300 outline-none transition">
+                  <option value="">— ไม่มีครูร่วม —</option>
+              </select>
+          </div>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
+          <button onclick="closeScheduleModal()" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-200 hover:text-slate-800 rounded-xl transition">ยกเลิก</button>
+          <button onclick="saveScheduleCell()" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm rounded-xl transition flex items-center gap-2">
+              <i class="fa-solid fa-check"></i> บันทึก
+          </button>
+      </div>
+    </div>
+  </div>
+
+</body>
+
+</html>

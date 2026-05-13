@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>โรงเรียน...</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏫</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: { extend: { fontFamily: { sans: ['Sarabun', 'sans-serif'] } } }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        body { @apply font-sans bg-slate-50 text-slate-800; }
+        .nav-link { @apply text-slate-700 font-medium py-3 px-3 rounded-md transition-colors duration-200 hover:text-blue-700 cursor-pointer select-none flex items-center gap-1; }
+        .nav-link.active { @apply text-blue-600 font-bold bg-blue-50; }
+        
+        .dropdown-menu { @apply hidden absolute bg-white shadow-xl rounded-xl py-2 w-64 border border-gray-100 z-50 animate-fade-in; top: 100%; left: 0; margin-top: 0px; }
+        .dropdown:hover .dropdown-menu { @apply block; }
+        .dropdown:hover .dropdown-toggle { @apply text-blue-600 bg-blue-50; }
+        
+        @keyframes fade-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fade-in 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        .section-title { @apply text-2xl md:text-3xl font-bold text-slate-800 border-l-4 border-blue-600 pl-4 mb-6; }
+
+        @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        .ticker-anim { animation: ticker 30s linear infinite; }
+        .ticker-anim:hover { animation-play-state: paused; }
+    </style>
+</head>
+
+<body class="flex flex-col min-h-screen selection:bg-blue-100 selection:text-blue-900">
+
+    <header class="bg-white/95 shadow-sm sticky top-0 z-40 backdrop-blur-xl border-b border-slate-100/50">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center h-[72px]">
+                <a href="#" data-page="home" class="flex items-center gap-3 group">
+                    <img src="" id="header-logo" alt="Logo"
+                        class="h-11 w-11 object-contain group-hover:scale-105 transition hidden">
+                    <div class="hidden md:block">
+                        <h1 id="header-school-name" class="text-lg font-extrabold text-slate-800 leading-tight">...</h1>
+                        <p id="header-affiliation" class="text-[11px] text-slate-400 font-medium">...</p>
+                    </div>
+                </a>
+
+                <nav id="main-nav" class="hidden lg:flex items-center gap-0.5">
+                    <!-- 1. หน้าแรก -->
+                    <a href="#" data-page="home" class="nav-link">หน้าแรก</a>
+
+                    <!-- 2. เกี่ยวกับเรา (Mega Dropdown) -->
+                    <div class="relative dropdown group h-full flex items-center">
+                        <button class="nav-link dropdown-toggle">เกี่ยวกับเรา <i
+                                class="fa-solid fa-chevron-down text-[9px] opacity-30 ml-0.5"></i></button>
+                        <div class="dropdown-menu w-[320px] p-0 overflow-hidden">
+                            <div class="flex flex-col">
+                                <!-- ส่วนที่ 1: สถานศึกษา -->
+                                <div class="p-4 border-b border-slate-100">
+                                    <div
+                                        class="px-3 py-1.5 text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-1">
+                                        <i class="fa-solid fa-school mr-1"></i> สถานศึกษา
+                                    </div>
+                                    <a href="#" data-page="school-basic"
+                                        class="block px-3 py-2 hover:bg-indigo-50 text-slate-600 rounded-lg transition-all flex items-center gap-2.5 text-sm"><i
+                                            class="fa-solid fa-id-card text-blue-500 w-4 text-xs text-center"></i>
+                                        ข้อมูลพื้นฐาน</a>
+                                    <a href="#" data-page="school-about"
+                                        class="block px-3 py-2 hover:bg-indigo-50 text-slate-600 rounded-lg transition-all flex items-center gap-2.5 text-sm"><i
+                                            class="fa-solid fa-landmark text-orange-500 w-4 text-xs text-center"></i>
+                                        เกี่ยวกับโรงเรียน</a>
+                                </div>
+                                <!-- ส่วนที่ 2: บุคลากร & นักเรียน -->
+                                <div class="p-4">
+                                    <div
+                                        class="px-3 py-1.5 text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-1">
+                                        <i class="fa-solid fa-users mr-1"></i> บุคลากร & นักเรียน
+                                    </div>
+                                    <a href="#" data-page="personnel-list"
+                                        class="block px-3 py-2 hover:bg-emerald-50 text-slate-600 rounded-lg transition-all flex items-center gap-2.5 text-sm"><i
+                                            class="fa-solid fa-user-tie text-purple-500 w-4 text-xs text-center"></i>
+                                        บุคลากรปัจจุบัน</a>
+                                    <a href="#" data-page="personnel-history"
+                                        class="block px-3 py-2 hover:bg-emerald-50 text-slate-600 rounded-lg transition-all flex items-center gap-2.5 text-sm"><i
+                                            class="fa-solid fa-clock-rotate-left text-slate-400 w-4 text-xs text-center"></i>
+                                        ทำเนียบบุคลากร</a>
+                                    <a href="#" data-page="students"
+                                        class="block px-3 py-2 hover:bg-emerald-50 text-slate-600 rounded-lg transition-all flex items-center gap-2.5 text-sm"><i
+                                            class="fa-solid fa-child-reaching text-pink-500 w-4 text-xs text-center"></i>
+                                        ข้อมูลนักเรียน</a>
+                                    <a href="#" data-page="school-board"
+                                        class="block px-3 py-2 hover:bg-emerald-50 text-slate-600 rounded-lg transition-all flex items-center gap-2.5 text-sm"><i
+                                            class="fa-solid fa-users-rectangle text-indigo-500 w-4 text-xs text-center"></i>
+                                        คณะกรรมการสถานศึกษา</a>
+                                    <a href="#" data-page="student-council"
+                                        class="block px-3 py-2 hover:bg-emerald-50 text-slate-600 rounded-lg transition-all flex items-center gap-2.5 text-sm"><i
+                                            class="fa-solid fa-user-graduate text-blue-400 w-4 text-xs text-center"></i>
+                                        สภานักเรียน</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. วิชาการ & ผลงาน (Mega Dropdown) -->
+                    <div class="relative dropdown group h-full flex items-center">
+                        <button class="nav-link dropdown-toggle">วิชาการ & ผลงาน <i
+                                class="fa-solid fa-chevron-down text-[9px] opacity-30 ml-0.5"></i></button>
+                        <div class="dropdown-menu w-[320px] p-0 overflow-hidden">
+                            <div class="flex flex-col">
+                                <!-- ส่วนที่ 1: ผลสัมฤทธิ์ -->
+                                <div class="p-4 border-b border-slate-100">
+                                    <div
+                                        class="px-3 py-1.5 text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-1">
+                                        <i class="fa-solid fa-chart-line mr-1"></i> ผลสัมฤทธิ์
+                                    </div>
+                                    <a href="#" data-page="academic-onet"
+                                        class="block px-3 py-2 hover:bg-green-50 text-green-600 rounded-lg transition-all flex items-center gap-2.5 text-sm font-semibold"><i
+                                            class="fa-solid fa-chart-line w-4 text-xs text-center"></i> O-NET</a>
+                                    <a href="#" data-page="academic-nt"
+                                        class="block px-3 py-2 hover:bg-blue-50 text-blue-600 rounded-lg transition-all flex items-center gap-2.5 text-sm font-semibold"><i
+                                            class="fa-solid fa-chart-simple w-4 text-xs text-center"></i> NT</a>
+                                    <a href="#" data-page="academic-rt"
+                                        class="block px-3 py-2 hover:bg-purple-50 text-purple-600 rounded-lg transition-all flex items-center gap-2.5 text-sm font-semibold"><i
+                                            class="fa-solid fa-book-open w-4 text-xs text-center"></i> RT</a>
+                                </div>
+                                <!-- ส่วนที่ 2: เชิดชูเกียรติ -->
+                                <div class="p-4 border-b border-slate-100">
+                                    <div
+                                        class="px-3 py-1.5 text-[10px] font-black text-amber-500 uppercase tracking-widest mb-1">
+                                        <i class="fa-solid fa-trophy mr-1"></i> เชิดชูเกียรติ
+                                    </div>
+                                    <a href="#" data-page="teacher-achievements"
+                                        class="block px-3 py-2 hover:bg-amber-50 text-slate-600 rounded-lg transition-all flex items-center gap-2.5 text-sm"><i
+                                            class="fa-solid fa-medal text-amber-500 w-4 text-xs text-center"></i>
+                                        ผลงานครู</a>
+                                    <a href="#" data-page="student-achievements"
+                                        class="block px-3 py-2 hover:bg-amber-50 text-slate-600 rounded-lg transition-all flex items-center gap-2.5 text-sm"><i
+                                            class="fa-solid fa-trophy text-yellow-500 w-4 text-xs text-center"></i>
+                                        ผลงานนักเรียน</a>
+                                    <a href="#" data-page="school-achievements"
+                                        class="block px-3 py-2 hover:bg-amber-50 text-slate-600 rounded-lg transition-all flex items-center gap-2.5 text-sm"><i
+                                            class="fa-solid fa-award text-indigo-500 w-4 text-xs text-center"></i>
+                                        ผลงานสถานศึกษา</a>
+                                </div>
+                                <!-- ส่วนที่ 3: ข่าวสาร & นวัตกรรม -->
+                                <div class="p-4">
+                                    <div
+                                        class="px-3 py-1.5 text-[10px] font-black text-blue-500 uppercase tracking-widest mb-1">
+                                        <i class="fa-solid fa-newspaper mr-1"></i> ข่าวสารและอื่นๆ
+                                    </div>
+                                    <a href="#" data-page="news"
+                                        class="block px-3 py-2 hover:bg-blue-50 text-slate-600 rounded-lg transition-all flex items-center gap-2.5 text-sm"><i
+                                            class="fa-solid fa-newspaper text-blue-500 w-4 text-xs text-center"></i>
+                                        ข่าวประชาสัมพันธ์</a>
+                                    <a href="#" data-page="innovations"
+                                        class="block px-3 py-2 hover:bg-amber-50 text-amber-600 rounded-lg transition-all flex items-center gap-2.5 text-sm font-semibold"><i
+                                            class="fa-solid fa-lightbulb w-4 text-xs text-center"></i> นวัตกรรม</a>
+                                    <a href="#" data-page="calendar"
+                                        class="block px-3 py-2 hover:bg-indigo-50 text-indigo-600 rounded-lg transition-all flex items-center gap-2.5 text-sm font-semibold"><i
+                                            class="fa-regular fa-calendar w-4 text-xs text-center"></i>
+                                        ปฏิทินกิจกรรม</a>
+                                    <a href="#" data-page="gallery"
+                                        class="block px-3 py-2 hover:bg-pink-50 text-pink-600 rounded-lg transition-all flex items-center gap-2.5 text-sm font-semibold"><i
+                                            class="fa-solid fa-images w-4 text-xs text-center"></i> แกลลอรี่ภาพ</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. บริการ & เอกสาร -->
+                    <div class="relative dropdown group h-full flex items-center">
+                        <button class="nav-link dropdown-toggle">บริการ & เอกสาร <i
+                                class="fa-solid fa-chevron-down text-[9px] opacity-30 ml-0.5"></i></button>
+                        <div class="dropdown-menu w-[320px] p-0 overflow-hidden">
+                            <div class="p-4">
+                                <div
+                                    class="px-3 py-1.5 text-[10px] font-black text-red-500 uppercase tracking-widest mb-1">
+                                    <i class="fa-solid fa-folder-open mr-1"></i> เอกสาร
+                                </div>
+                                <a href="#" data-page="documents-official"
+                                    class="block px-3 py-2 hover:bg-red-50 text-slate-600 rounded-lg transition-all flex items-center gap-2.5 text-sm"><i
+                                        class="fa-solid fa-file-pdf text-red-500 w-4 text-xs"></i> เอกสารราชการ</a>
+                                <a href="#" data-page="documents-forms"
+                                    class="block px-3 py-2 hover:bg-blue-50 text-slate-600 rounded-lg transition-all flex items-center gap-2.5 text-sm"><i
+                                        class="fa-solid fa-file-lines text-blue-500 w-4 text-xs"></i> แบบฟอร์มต่าง ๆ</a>
+                                <div class="h-px bg-slate-100 my-2"></div>
+                                <div
+                                    class="px-3 py-1.5 text-[10px] font-black text-green-500 uppercase tracking-widest mb-1">
+                                    <i class="fa-solid fa-desktop mr-1"></i> ระบบสารสนเทศ
+                                </div>
+                                <div id="eservice-dropdown-container">
+                                    <p class="text-center text-slate-300 py-2 text-xs italic">กำลังโหลดรายการ...</p>
+                                </div>
+                                <!-- ระบบเอกสารปพ -->
+                                <div class="h-px bg-slate-100 my-2"></div>
+                                <div
+                                    class="px-3 py-1.5 text-[10px] font-black text-violet-500 uppercase tracking-widest mb-1">
+                                    <i class="fa-solid fa-graduation-cap mr-1"></i> เอกสารปพ.
+                                </div>
+                                <a href="#" id="nav-paw-system" onclick="openTeacherLoginOrPaw(event)"
+                                    class="block px-3 py-2 hover:bg-violet-50 text-slate-600 rounded-lg transition-all flex items-center gap-2.5 text-sm">
+                                    <i class="fa-solid fa-id-card text-violet-500 w-4 text-xs"></i>
+                                    ระบบเอกสารปพ.
+                                    <span id="paw-login-badge"
+                                        class="ml-auto text-[10px] bg-violet-100 text-violet-600 px-1.5 py-0.5 rounded-full font-semibold hidden">ล็อกอินแล้ว</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="document.getElementById('login-modal').classList.remove('hidden')"
+                        class="ml-3 bg-gradient-to-r from-slate-800 to-slate-700 hover:from-indigo-600 hover:to-violet-600 text-white w-9 h-9 rounded-xl shadow-lg transition-all transform hover:scale-110 hover:shadow-indigo-500/30 flex items-center justify-center text-xs">
+                        <i class="fa-solid fa-lock"></i>
+                    </button>
+                </nav>
+                <button
+                    class="lg:hidden text-slate-600 text-2xl focus:outline-none p-2 hover:bg-slate-50 rounded-xl transition"
+                    onclick="document.getElementById('mobile-menu').classList.toggle('hidden')">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+
+            <!-- ========= MOBILE MENU ========= -->
+            <div id="mobile-menu"
+                class="hidden lg:hidden bg-white border-t border-slate-100 p-4 pb-10 space-y-0.5 text-base overflow-y-auto max-h-[80vh] shadow-xl">
+                <a href="#" data-page="home"
+                    class="block py-3 px-4 rounded-xl hover:bg-indigo-50 text-slate-700 font-bold flex items-center gap-3"><i
+                        class="fa-solid fa-house text-indigo-500 text-sm w-5 text-center"></i> หน้าแรก</a>
+
+
+                <!-- เกี่ยวกับเรา -->
+                <div
+                    class="py-2 px-4 text-[10px] font-black text-indigo-500 uppercase tracking-widest bg-indigo-50/50 rounded-lg mt-3 flex items-center gap-1.5">
+                    <i class="fa-solid fa-school"></i> เกี่ยวกับเรา
+                </div>
+                <a href="#" data-page="school-basic"
+                    class="block py-2.5 px-4 text-slate-600 pl-8 flex items-center gap-3 rounded-lg hover:bg-slate-50"><i
+                        class="fa-solid fa-id-card text-blue-500 text-sm w-5 text-center"></i> ข้อมูลพื้นฐาน</a>
+                <a href="#" data-page="school-about"
+                    class="block py-2.5 px-4 text-slate-600 pl-8 flex items-center gap-3 rounded-lg hover:bg-slate-50"><i
+                        class="fa-solid fa-landmark text-orange-500 text-sm w-5 text-center"></i> เกี่ยวกับโรงเรียน</a>
+                <a href="#" data-page="personnel-list"
+                    class="block py-2.5 px-4 text-slate-600 pl-8 flex items-center gap-3 rounded-lg hover:bg-slate-50"><i
+                        class="fa-solid fa-user-tie text-purple-500 text-sm w-5 text-center"></i> บุคลากรปัจจุบัน</a>
+                <a href="#" data-page="personnel-history"
+                    class="block py-2.5 px-4 text-slate-600 pl-8 flex items-center gap-3 rounded-lg hover:bg-slate-50"><i
+                        class="fa-solid fa-clock-rotate-left text-slate-400 text-sm w-5 text-center"></i>
+                    ทำเนียบบุคลากร</a>
+                <a href="#" data-page="students"
+                    class="block py-2.5 px-4 text-slate-600 pl-8 flex items-center gap-3 rounded-lg hover:bg-slate-50"><i
+                        class="fa-solid fa-child-reaching text-pink-500 text-sm w-5 text-center"></i> ข้อมูลนักเรียน</a>
+                <a href="#" data-page="school-board"
+                    class="block py-2.5 px-4 text-slate-600 pl-8 flex items-center gap-3 rounded-lg hover:bg-slate-50"><i
+                        class="fa-solid fa-users-rectangle text-indigo-500 text-sm w-5 text-center"></i>
+                    คณะกรรมการสถานศึกษา</a>
+                <a href="#" data-page="student-council"
+                    class="block py-2.5 px-4 text-slate-600 pl-8 flex items-center gap-3 rounded-lg hover:bg-slate-50"><i
+                        class="fa-solid fa-user-graduate text-blue-400 text-sm w-5 text-center"></i> สภานักเรียน</a>
+
+                <!-- วิชาการ & ผลงาน -->
+                <div
+                    class="py-2 px-4 text-[10px] font-black text-emerald-500 uppercase tracking-widest bg-emerald-50/50 rounded-lg mt-3 flex items-center gap-1.5">
+                    <i class="fa-solid fa-chart-line"></i> วิชาการ & ผลงาน
+                </div>
+                <a href="#" data-page="academic-onet"
+                    class="block py-2.5 px-4 text-green-600 pl-8 flex items-center gap-3 font-bold rounded-lg hover:bg-green-50"><i
+                        class="fa-solid fa-chart-line text-sm w-5 text-center"></i> O-NET</a>
+                <a href="#" data-page="academic-nt"
+                    class="block py-2.5 px-4 text-blue-600 pl-8 flex items-center gap-3 font-bold rounded-lg hover:bg-blue-50"><i
+                        class="fa-solid fa-chart-simple text-sm w-5 text-center"></i> NT</a>
+                <a href="#" data-page="academic-rt"
+                    class="block py-2.5 px-4 text-purple-600 pl-8 flex items-center gap-3 font-bold rounded-lg hover:bg-purple-50"><i
+                        class="fa-solid fa-book-open text-sm w-5 text-center"></i> RT</a>
+                <a href="#" data-page="innovations"
+                    class="block py-2.5 px-4 text-amber-600 pl-8 flex items-center gap-3 font-semibold rounded-lg hover:bg-amber-50"><i
+                        class="fa-solid fa-lightbulb text-sm w-5 text-center"></i> นวัตกรรม</a>
+                <a href="#" data-page="news"
+                    class="block py-2.5 px-4 text-slate-600 pl-8 flex items-center gap-3 rounded-lg hover:bg-slate-50"><i
+                        class="fa-solid fa-newspaper text-blue-500 text-sm w-5 text-center"></i> ข่าวประชาสัมพันธ์</a>
+                <a href="#" data-page="calendar"
+                    class="block py-2.5 px-4 text-indigo-600 pl-8 flex items-center gap-3 font-semibold rounded-lg hover:bg-indigo-50"><i
+                        class="fa-regular fa-calendar text-sm w-5 text-center"></i> ปฏิทินกิจกรรม</a>
+                <a href="#" data-page="gallery"
+                    class="block py-2.5 px-4 text-pink-600 pl-8 flex items-center gap-3 font-semibold rounded-lg hover:bg-pink-50"><i
+                        class="fa-solid fa-images text-sm w-5 text-center"></i> แกลลอรี่ภาพ</a>
+                <a href="#" data-page="teacher-achievements"
+                    class="block py-2.5 px-4 text-slate-600 pl-8 flex items-center gap-3 rounded-lg hover:bg-slate-50"><i
+                        class="fa-solid fa-medal text-amber-500 text-sm w-5 text-center"></i> ผลงานครู</a>
+                <a href="#" data-page="student-achievements"
+                    class="block py-2.5 px-4 text-slate-600 pl-8 flex items-center gap-3 rounded-lg hover:bg-slate-50"><i
+                        class="fa-solid fa-trophy text-yellow-500 text-sm w-5 text-center"></i> ผลงานนักเรียน</a>
+                <a href="#" data-page="school-achievements"
+                    class="block py-2.5 px-4 text-slate-600 pl-8 flex items-center gap-3 rounded-lg hover:bg-slate-50"><i
+                        class="fa-solid fa-award text-indigo-500 text-sm w-5 text-center"></i> ผลงานสถานศึกษา</a>
+
+                <!-- บริการ & เอกสาร -->
+                <div
+                    class="py-2 px-4 text-[10px] font-black text-rose-500 uppercase tracking-widest bg-rose-50/50 rounded-lg mt-3 flex items-center gap-1.5">
+                    <i class="fa-solid fa-folder-open"></i> บริการ & เอกสาร
+                </div>
+                <a href="#" data-page="documents-official"
+                    class="block py-2.5 px-4 text-slate-600 pl-8 flex items-center gap-3 rounded-lg hover:bg-slate-50"><i
+                        class="fa-solid fa-file-pdf text-red-500 text-sm w-5 text-center"></i> เอกสารราชการ</a>
+                <a href="#" data-page="documents-forms"
+                    class="block py-2.5 px-4 text-slate-600 pl-8 flex items-center gap-3 rounded-lg hover:bg-slate-50"><i
+                        class="fa-solid fa-file-lines text-blue-500 text-sm w-5 text-center"></i> แบบฟอร์มต่าง ๆ</a>
+
+                <!-- ระบบเอกสารปพ (Mobile) -->
+                <div
+                    class="py-2 px-4 text-[10px] font-black text-violet-500 uppercase tracking-widest bg-violet-50/50 rounded-lg mt-3 flex items-center gap-1.5">
+                    <i class="fa-solid fa-graduation-cap"></i> เอกสารปพ.
+                </div>
+                <a href="#" id="mobile-nav-paw"
+                    onclick="openTeacherLoginOrPaw(event); document.getElementById('mobile-menu').classList.add('hidden')"
+                    class="block py-2.5 px-4 text-violet-700 pl-8 flex items-center gap-3 font-semibold rounded-lg hover:bg-violet-50">
+                    <i class="fa-solid fa-id-card text-violet-500 text-sm w-5 text-center"></i>
+                    ระบบเอกสารปพ.
+                    <span id="paw-login-badge-mobile"
+                        class="ml-auto text-[10px] bg-violet-100 text-violet-600 px-1.5 py-0.5 rounded-full font-semibold hidden">ล็อกอินแล้ว</span>
+                </a>
+
+                <div class="pt-4 px-2 border-t border-slate-100 mt-4">
+                    <button
+                        onclick="document.getElementById('login-modal').classList.remove('hidden'); document.getElementById('mobile-menu').classList.add('hidden')"
+                        class="w-full py-3 bg-gradient-to-r from-slate-800 to-slate-700 text-white rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform">
+                        <i class="fa-solid fa-lock text-xs"></i> เข้าสู่ระบบผู้ดูแล
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div id="announcement-modal"
+        class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm hidden animate-fade-in">
+        <div class="relative w-[90%] max-w-2xl bg-white rounded-[2.5rem] overflow-hidden shadow-2xl transition-all transform scale-95"
+            id="announcement-content">
+            <button onclick="closeAnnouncement()"
+                class="absolute top-4 right-4 z-10 w-10 h-10 bg-black/20 hover:bg-red-500 text-white rounded-full backdrop-blur-md transition-all flex items-center justify-center">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+
+            <div id="announcement-body">
+                <img id="announcement-img" src="" class="w-full h-auto object-contain max-h-[85vh] hidden">
+            </div>
+        </div>
+    </div>
+
+    <div class="container mx-auto p-4 md:p-8 flex-grow">
+        <main id="main-content">
+
+            <section id="page-home" class="page-content">
+
+                <!-- ===== NEWS TICKER ===== -->
+                <div
+                    class="bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-700 text-white rounded-2xl py-2.5 px-4 flex items-center gap-3 mb-5 overflow-hidden shadow-lg shadow-indigo-200">
+                    <div
+                        class="flex-shrink-0 flex items-center gap-1.5 bg-white/20 backdrop-blur rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide whitespace-nowrap">
+                        <i class="fa-solid fa-bullhorn text-yellow-300"></i> ข่าวสาร
+                    </div>
+                    <div class="flex-1 overflow-hidden relative">
+                        <div id="ticker-content"
+                            class="whitespace-nowrap text-sm font-medium text-blue-50 ticker-anim inline-block">
+                            กำลังโหลดข่าวสาร...
+                        </div>
+                    </div>
+                </div>
+
+                <div
+                    class="relative overflow-hidden rounded-[3.5rem] bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 p-8 md:p-12 text-white shadow-[0_20px_50px_-15px_rgba(79,70,229,0.3)] mb-8 animate-fade-in group border-4 border-white/20">
+                    <div
+                        class="absolute top-0 right-0 w-[400px] h-[400px] bg-white/10 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/2 group-hover:scale-110 transition duration-[2s]">
+                    </div>
+
+                    <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6 w-full">
+
+                        <div class="flex-shrink-0 text-left">
+                            <div
+                                class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-md text-blue-50 text-xs font-bold uppercase tracking-wider">
+                                <i class="fa-solid fa-graduation-cap"></i> ยินดีต้อนรับเข้าสู่รั้ว
+                            </div>
+                        </div>
+
+                        <div class="flex-1 text-center">
+                            <h2 id="hero-school-name-short"
+                                class="text-2xl md:text-4xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-white to-blue-100 drop-shadow-2xl leading-loose pb-2">
+                                ...
+                            </h2>
+                        </div>
+
+                        <div class="flex-shrink-0">
+                            <button data-page-link="school-about"
+                                class="bg-white text-indigo-600 font-black py-3 px-8 rounded-full shadow-2xl hover:bg-blue-50 transition-all transform hover:-translate-y-1 hover:scale-105 active:scale-95 flex items-center gap-2 text-sm">
+                                รู้จักเรา <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch min-h-[450px]">
+
+                    <div class="lg:col-span-5 flex flex-col h-full animate-fade-in delay-100">
+                        <div class="flex items-center gap-3 mb-4 px-2">
+                            <div
+                                class="w-10 h-10 rounded-2xl bg-red-50 flex items-center justify-center text-red-500 text-xl shadow-sm">
+                                <i class="fa-brands fa-youtube"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-700 text-lg">แนะนำโรงเรียน</h3>
+                        </div>
+                        <div id="vtr-container"
+                            class="bg-black rounded-[2.5rem] overflow-hidden shadow-lg relative group h-full min-h-[300px] border-4 border-white shadow-slate-200">
+                            <iframe id="vtr-iframe" class="w-full h-full absolute inset-0" src="" title="School VTR"
+                                frameborder="0"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowfullscreen></iframe>
+                            <div class="absolute inset-0 bg-slate-900 flex flex-col items-center justify-center text-slate-500 gap-4"
+                                id="vtr-placeholder">
+                                <div
+                                    class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center animate-pulse">
+                                    <i class="fa-solid fa-play text-2xl"></i>
+                                </div>
+                                <p class="font-light tracking-widest text-xs uppercase">Loading Video...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-4 flex flex-col h-full animate-fade-in delay-200">
+                        <div class="flex justify-between items-center mb-4 px-2">
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="w-10 h-10 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-500 text-xl shadow-sm">
+                                    <i class="fa-regular fa-newspaper"></i>
+                                </div>
+                                <h3 class="font-bold text-slate-700 text-lg">ข่าวสารล่าสุด</h3>
+                            </div>
+                            <button data-page-link="news"
+                                class="text-xs font-bold text-slate-400 hover:text-blue-600 transition">ดูทั้งหมด</button>
+                        </div>
+                        <div
+                            class="bg-white rounded-[2.5rem] shadow-lg shadow-slate-100 border border-slate-100 p-5 h-full flex flex-col relative overflow-hidden">
+                            <div
+                                class="absolute top-0 right-0 w-32 h-32 bg-blue-50 rounded-full blur-3xl opacity-50 -mr-10 -mt-10 pointer-events-none">
+                            </div>
+                            <div id="home-news-container"
+                                class="space-y-4 h-full overflow-y-auto pr-2 custom-scrollbar relative z-10">
+                                <div class="text-center py-20 text-slate-300 text-sm font-light">กำลังโหลดข่าวสาร...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-3 flex flex-col h-full animate-fade-in delay-300">
+                        <div class="flex items-center justify-between mb-4 px-2">
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="w-10 h-10 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-500 text-xl shadow-sm">
+                                    <i class="fa-regular fa-calendar"></i>
+                                </div>
+                                <h3 class="font-bold text-slate-700 text-lg">ปฏิทินกิจกรรม</h3>
+                            </div>
+                            <button data-page-link="calendar"
+                                class="text-xs font-bold text-slate-400 hover:text-indigo-600 transition">ดูทั้งหมด</button>
+                        </div>
+
+                        <div
+                            class="bg-white rounded-[2.5rem] shadow-lg shadow-slate-100 border border-slate-100 p-4 h-full flex flex-col relative overflow-hidden">
+                            <div
+                                class="absolute top-0 right-0 w-28 h-28 bg-indigo-50 rounded-full blur-3xl opacity-50 -mr-8 -mt-8 pointer-events-none">
+                            </div>
+                            <!-- Calendar Header -->
+                            <div class="flex items-center justify-between mb-3 relative z-10">
+                                <button onclick="window.calendarPrev()"
+                                    class="w-7 h-7 rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 text-slate-400 flex items-center justify-center transition text-xs"><i
+                                        class="fa-solid fa-chevron-left"></i></button>
+                                <span id="calendar-month-label"
+                                    class="text-sm font-bold text-slate-700">กำลังโหลด...</span>
+                                <button onclick="window.calendarNext()"
+                                    class="w-7 h-7 rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 text-slate-400 flex items-center justify-center transition text-xs"><i
+                                        class="fa-solid fa-chevron-right"></i></button>
+                            </div>
+                            <!-- Calendar Grid -->
+                            <div id="mini-calendar-body" class="relative z-10 flex-shrink-0"></div>
+                            <!-- Legend -->
+                            <div class="flex items-center gap-2 mt-2 flex-wrap relative z-10">
+                                <span class="flex items-center gap-1 text-[9px] text-slate-400"><span
+                                        class="w-2 h-2 rounded-full bg-blue-500"></span>วิชาการ</span>
+                                <span class="flex items-center gap-1 text-[9px] text-slate-400"><span
+                                        class="w-2 h-2 rounded-full bg-emerald-500"></span>กิจกรรม</span>
+                                <span class="flex items-center gap-1 text-[9px] text-slate-400"><span
+                                        class="w-2 h-2 rounded-full bg-amber-500"></span>สอบ</span>
+                                <span class="flex items-center gap-1 text-[9px] text-slate-400"><span
+                                        class="w-2 h-2 rounded-full bg-red-500"></span>หยุด</span>
+                            </div>
+                            <!-- Divider -->
+                            <div class="h-px bg-slate-100 my-3 relative z-10"></div>
+                            <!-- Upcoming events -->
+                            <div class="relative z-10 flex-1 overflow-y-auto">
+                                <p class="text-[9px] font-black text-slate-400 uppercase tracking-wider mb-2">
+                                    กิจกรรมที่กำลังจะมาถึง</p>
+                                <div id="calendar-upcoming">
+                                    <p class="text-xs text-slate-300 text-center py-2">กำลังโหลด...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- ===== GALLERY + FACEBOOK SPLIT ===== -->
+                <div class="mt-6 animate-fade-in grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+                    <!-- แกลลอรี่ (ซ้าย) -->
+                    <div class="flex flex-col">
+                        <div class="flex items-center justify-between mb-3 px-1">
+                            <div class="flex items-center gap-2">
+                                <div
+                                    class="w-8 h-8 rounded-xl bg-pink-50 flex items-center justify-center text-pink-500 text-sm shadow-sm">
+                                    <i class="fa-solid fa-images"></i>
+                                </div>
+                                <h3 class="font-bold text-slate-700 text-sm">แกลลอรี่ภาพกิจกรรม</h3>
+                            </div>
+                            <button data-page-link="gallery"
+                                class="text-xs font-bold text-slate-400 hover:text-pink-600 transition flex items-center gap-1">ดูทั้งหมด
+                                <i class="fa-solid fa-arrow-right text-[9px]"></i></button>
+                        </div>
+                        <!-- fixed height 340px, 2×2 grid ที่รูปแต่ละใบสูง calc(50%-4px) -->
+                        <div id="home-gallery-container"
+                            style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;height:340px;overflow:hidden">
+                            <div
+                                style="grid-column:1/-1;display:flex;align-items:center;justify-content:center;color:#cbd5e1;font-size:13px">
+                                กำลังโหลดแกลลอรี่...</div>
+                        </div>
+                    </div>
+
+                    <!-- Facebook Feed (ขวา) -->
+                    <div id="home-facebook-section" class="flex-col" style="display:none">
+                        <div class="flex items-center justify-between mb-3 px-1">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-xl bg-blue-50 flex items-center justify-center text-sm shadow-sm"
+                                    style="color:#1877F2">
+                                    <i class="fa-brands fa-facebook-f"></i>
+                                </div>
+                                <h3 class="font-bold text-slate-700 text-sm">Facebook Page</h3>
+                            </div>
+                            <a id="home-facebook-link" href="#" target="_blank" rel="noopener"
+                                class="text-xs font-bold text-slate-400 hover:text-blue-600 transition flex items-center gap-1">
+                                เปิดเพจ <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                            </a>
+                        </div>
+                        <!-- height ตรงกับ gallery = 340px -->
+                        <div class="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden"
+                            style="height:340px">
+                            <div id="home-facebook-embed" style="width:100%;height:340px;overflow:hidden"></div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <section id="page-school-basic" class="page-content hidden">
+                <div class="max-w-7xl mx-auto animate-fade-in relative pb-16 space-y-10">
+
+                    <div
+                        class="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-100 rounded-full mix-blend-multiply filter blur-[80px] opacity-40 animate-pulse pointer-events-none">
+                    </div>
+                    <div
+                        class="absolute bottom-0 left-0 w-[500px] h-[500px] bg-purple-100 rounded-full mix-blend-multiply filter blur-[80px] opacity-40 animate-pulse delay-1000 pointer-events-none">
+                    </div>
+
+                    <div
+                        class="relative bg-gradient-to-br from-white to-slate-50 rounded-[2.5rem] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.1)] p-10 md:p-16 border border-slate-100 overflow-hidden group hover:shadow-[0_25px_60px_-12px_rgba(0,0,0,0.15)] transition-all duration-500">
+
+                        <div
+                            class="absolute top-0 right-0 w-[40rem] h-[40rem] bg-gradient-to-b from-blue-50/50 to-transparent rounded-full blur-3xl opacity-60 -translate-y-1/2 translate-x-1/2 pointer-events-none">
+                        </div>
+                        <div
+                            class="absolute top-0 left-0 w-2 h-full bg-gradient-to-b from-blue-600 via-indigo-600 to-purple-500">
+                        </div>
+
+                        <div
+                            class="relative z-10 flex flex-col md:flex-row gap-10 md:gap-16 items-center md:items-start">
+
+                            <div class="flex-shrink-0">
+                                <div
+                                    class="relative w-48 h-48 bg-white rounded-[2.5rem] shadow-lg border border-slate-50 flex items-center justify-center p-6 group-hover:scale-105 transition duration-500">
+                                    <img id="header-logo-basic" src=""
+                                        class="w-full h-full object-contain drop-shadow-md hidden" alt="Logo">
+                                    <div id="logo-placeholder"
+                                        class="text-blue-200 flex flex-col items-center justify-center h-full w-full">
+                                        <i class="fa-solid fa-school text-7xl opacity-50"></i>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex-1 flex flex-col justify-center text-center md:text-left pt-2">
+
+                                <h2 id="info-name-th"
+                                    class="text-3xl md:text-5xl font-black text-slate-800 leading-loose mb-2 tracking-tight">
+                                    -
+                                </h2>
+
+                                <p id="info-name-en"
+                                    class="text-xl md:text-2xl text-slate-500 font-light tracking-wide mb-6">
+                                    -
+                                </p>
+
+                                <div class="mb-8">
+                                    <span
+                                        class="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-wider rounded-full border border-blue-100 shadow-sm">
+                                        <i class="fa-solid fa-certificate"></i>
+                                        <span id="info-affiliation-val">สังกัด...</span>
+                                    </span>
+                                </div>
+
+                                <div
+                                    class="w-24 h-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full opacity-80 mx-auto md:mx-0">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
+
+                        <div
+                            class="group relative bg-white rounded-[2rem] p-8 shadow-xl border border-orange-50 hover:shadow-2xl hover:-translate-y-1 transition duration-500 overflow-hidden">
+                            <div
+                                class="absolute top-0 right-0 w-32 h-32 bg-orange-50 rounded-full blur-[50px] opacity-50 group-hover:opacity-100 transition duration-700 pointer-events-none">
+                            </div>
+                            <div class="relative z-10 flex flex-col sm:flex-row gap-6 items-start h-full">
+                                <div
+                                    class="w-16 h-16 bg-orange-50 rounded-2xl flex items-center justify-center text-3xl text-orange-500 shadow-sm flex-shrink-0 group-hover:rotate-12 group-hover:scale-110 transition duration-500">
+                                    <i class="fa-solid fa-id-card"></i>
+                                </div>
+                                <div class="flex-1 flex flex-col h-full">
+                                    <h3
+                                        class="text-xl font-bold text-gray-800 mb-2 tracking-wide flex items-center gap-2">
+                                        รหัสโรงเรียน
+                                        <span
+                                            class="text-[10px] font-normal text-orange-500 uppercase tracking-widest border border-orange-100 px-2 py-0.5 rounded-full">ID
+                                            Code</span>
+                                    </h3>
+                                    <p id="info-school-code"
+                                        class="text-gray-600 text-2xl font-light leading-relaxed flex-grow">-</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div
+                            class="group relative bg-white rounded-[2rem] p-8 shadow-xl border border-purple-50 hover:shadow-2xl hover:-translate-y-1 transition duration-500 overflow-hidden">
+                            <div
+                                class="absolute top-0 right-0 w-32 h-32 bg-purple-50 rounded-full blur-[50px] opacity-50 group-hover:opacity-100 transition duration-700 pointer-events-none">
+                            </div>
+                            <div class="relative z-10 flex flex-col sm:flex-row gap-6 items-start h-full">
+                                <div
+                                    class="w-16 h-16 bg-purple-50 rounded-2xl flex items-center justify-center text-3xl text-purple-500 shadow-sm flex-shrink-0 group-hover:rotate-12 group-hover:scale-110 transition duration-500">
+                                    <i class="fa-solid fa-server"></i>
+                                </div>
+                                <div class="flex-1 flex flex-col h-full">
+                                    <h3
+                                        class="text-xl font-bold text-gray-800 mb-2 tracking-wide flex items-center gap-2">
+                                        รหัส SMIS
+                                        <span
+                                            class="text-[10px] font-normal text-purple-500 uppercase tracking-widest border border-purple-100 px-2 py-0.5 rounded-full">System</span>
+                                    </h3>
+                                    <p id="info-smis-code"
+                                        class="text-gray-600 text-2xl font-light leading-relaxed flex-grow">-</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div
+                            class="group relative bg-white rounded-[2rem] p-8 shadow-xl border border-emerald-50 hover:shadow-2xl hover:-translate-y-1 transition duration-500 overflow-hidden">
+                            <div
+                                class="absolute top-0 right-0 w-32 h-32 bg-emerald-50 rounded-full blur-[50px] opacity-50 group-hover:opacity-100 transition duration-700 pointer-events-none">
+                            </div>
+                            <div class="relative z-10 flex flex-col sm:flex-row gap-6 items-start h-full">
+                                <div
+                                    class="w-16 h-16 bg-emerald-50 rounded-2xl flex items-center justify-center text-3xl text-emerald-500 shadow-sm flex-shrink-0 group-hover:rotate-12 group-hover:scale-110 transition duration-500">
+                                    <i class="fa-solid fa-database"></i>
+                                </div>
+                                <div class="flex-1 flex flex-col h-full">
+                                    <h3
+                                        class="text-xl font-bold text-gray-800 mb-2 tracking-wide flex items-center gap-2">
+                                        รหัส OBEC
+                                        <span
+                                            class="text-[10px] font-normal text-emerald-500 uppercase tracking-widest border border-emerald-100 px-2 py-0.5 rounded-full">OBEC</span>
+                                    </h3>
+                                    <p id="info-obec-code"
+                                        class="text-gray-600 text-2xl font-light leading-relaxed flex-grow">-</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 relative z-10">
+
+                        <div
+                            class="group relative bg-white rounded-[2rem] p-8 shadow-xl border border-blue-50 hover:shadow-2xl hover:-translate-y-1 transition duration-500 overflow-hidden flex flex-col">
+                            <div
+                                class="absolute top-0 right-0 w-32 h-32 bg-blue-50 rounded-full blur-[50px] opacity-50 group-hover:opacity-100 transition duration-700 pointer-events-none">
+                            </div>
+
+                            <div class="relative z-10 flex flex-col sm:flex-row gap-6 items-start h-full">
+                                <div
+                                    class="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center text-3xl text-blue-600 shadow-sm flex-shrink-0 group-hover:scale-110 transition duration-500">
+                                    <i class="fa-solid fa-location-dot"></i>
+                                </div>
+                                <div class="flex-1 flex flex-col h-full">
+                                    <h3
+                                        class="text-xl font-bold text-gray-800 mb-3 tracking-wide flex items-center gap-2">
+                                        ที่ตั้ง
+                                        <span
+                                            class="text-[10px] font-normal text-blue-500 uppercase tracking-widest border border-blue-100 px-2 py-0.5 rounded-full">Address</span>
+                                    </h3>
+                                    <p id="info-address"
+                                        class="text-gray-600 text-lg font-light leading-relaxed flex-grow">-</p>
+                                </div>
+                            </div>
+
+                            <div class="mt-6 pt-6 border-t border-slate-50 relative z-10">
+                                <div
+                                    class="flex items-center gap-2 text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="school-map-container"
+                            class="lg:col-span-2 group relative bg-slate-100 rounded-[2.5rem] overflow-hidden shadow-inner border border-slate-200 min-h-[300px] flex items-center justify-center hover:shadow-lg transition duration-500">
+                            <div
+                                class="absolute inset-0 bg-[url('https://upload.wikimedia.org/wikipedia/commons/e/ec/World_map_blank_without_borders.svg')] bg-cover opacity-10 grayscale pointer-events-none">
+                            </div>
+                            <div class="relative z-10 text-center p-8">
+                                <div
+                                    class="w-20 h-20 bg-white rounded-full flex items-center justify-center text-4xl text-blue-500 shadow-xl mx-auto mb-4 animate-bounce">
+                                    <i class="fa-solid fa-map"></i>
+                                </div>
+                                <h3 class="text-2xl font-bold text-slate-700 mb-2">แผนที่โรงเรียน</h3>
+                                <p class="text-slate-500 mb-6 font-light">ยังไม่ได้ระบุตำแหน่งใน Admin</p>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+
+            <section id="page-school-about" class="page-content hidden">
+                <div class="max-w-7xl mx-auto animate-fade-in space-y-10 pb-16">
+
+                    <div
+                        class="relative bg-gradient-to-br from-white to-slate-50 rounded-[2.5rem] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.1)] p-8 md:p-14 border border-slate-100 overflow-hidden group hover:shadow-[0_25px_60px_-12px_rgba(0,0,0,0.15)] transition-all duration-500">
+                        <div
+                            class="absolute top-0 right-0 w-[40rem] h-[40rem] bg-gradient-to-b from-blue-50/50 to-transparent rounded-full blur-3xl opacity-60 -translate-y-1/2 translate-x-1/2 pointer-events-none">
+                        </div>
+                        <div
+                            class="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-indigo-500 via-purple-500 to-pink-500">
+                        </div>
+
+                        <div class="relative z-10 flex flex-col lg:flex-row gap-12 items-start">
+                            <div class="lg:w-1/3 sticky top-0">
+                                <span class="text-xs font-bold tracking-[0.3em] text-slate-400 uppercase mb-3 block">Our
+                                    Heritage</span>
+                                <h2 class="text-5xl font-black text-slate-800 leading-tight mb-6">
+                                    ประวัติ<br>
+                                    <span
+                                        class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600">ความเป็นมา</span>
+                                </h2>
+                                <div class="w-16 h-1.5 bg-indigo-600 rounded-full mb-6 opacity-80"></div>
+                                <p class="text-slate-500 font-light italic text-lg leading-relaxed">"รากฐานของตึกคืออิฐ
+                                    รากฐานของชีวิตคือการศึกษา"</p>
+                            </div>
+                            <div class="lg:w-2/3">
+                                <div
+                                    class="prose prose-lg max-w-none text-slate-600 font-light leading-relaxed text-justify columns-1 gap-8 border-l-4 border-slate-100 pl-8">
+                                    <div id="school-history-content">กำลังโหลดข้อมูล...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                        <div
+                            class="group relative bg-gradient-to-br from-violet-600 to-indigo-700 rounded-[2rem] p-8 shadow-xl hover:shadow-2xl hover:-translate-y-1 transition duration-500 overflow-hidden text-white">
+                            <div
+                                class="absolute top-0 right-0 w-40 h-40 bg-white opacity-10 rounded-full blur-[60px] -mr-10 -mt-10 pointer-events-none">
+                            </div>
+                            <div class="relative z-10 flex flex-col sm:flex-row gap-6 items-start h-full">
+                                <div
+                                    class="w-16 h-16 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center text-3xl text-white shadow-inner flex-shrink-0 border border-white/10 group-hover:rotate-12 group-hover:scale-110 transition duration-500">
+                                    <i class="fa-solid fa-quote-left"></i>
+                                </div>
+                                <div class="flex-1 flex flex-col h-full">
+                                    <h3
+                                        class="text-2xl font-bold mb-3 tracking-wide flex items-center gap-3 text-white/90">
+                                        คำขวัญ <span
+                                            class="text-[10px] font-normal text-white/70 uppercase tracking-widest border border-white/20 px-2 py-0.5 rounded-full">Motto</span>
+                                    </h3>
+                                    <p id="info-motto"
+                                        class="text-white text-xl font-medium leading-loose flex-grow opacity-90 drop-shadow-sm">
+                                        "- "</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div
+                            class="group relative bg-white rounded-[2rem] p-8 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.05)] border border-amber-50 hover:border-amber-100 hover:shadow-[0_20px_50px_-10px_rgba(251,191,36,0.15)] hover:-translate-y-1 transition duration-500 overflow-hidden">
+                            <div
+                                class="absolute bottom-0 left-0 w-32 h-32 bg-amber-50 rounded-full blur-[50px] opacity-60 group-hover:opacity-100 transition duration-700 pointer-events-none">
+                            </div>
+                            <div class="relative z-10 flex flex-col sm:flex-row gap-6 items-start h-full">
+                                <div
+                                    class="w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center text-3xl text-amber-500 shadow-sm flex-shrink-0 group-hover:rotate-12 group-hover:scale-110 transition duration-500">
+                                    <i class="fa-solid fa-lightbulb"></i>
+                                </div>
+                                <div class="flex-1 flex flex-col h-full">
+                                    <h3
+                                        class="text-2xl font-bold text-slate-800 mb-3 tracking-wide flex items-center gap-3">
+                                        ปรัชญา <span
+                                            class="text-[10px] font-normal text-amber-500 uppercase tracking-widest border border-amber-100 px-2 py-0.5 rounded-full">Philosophy</span>
+                                    </h3>
+                                    <p id="info-philosophy"
+                                        class="text-slate-600 text-lg font-light leading-loose flex-grow italic">"- "
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div
+                            class="lg:col-span-2 group relative bg-white rounded-[2rem] p-8 md:p-10 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.05)] border border-emerald-50 hover:border-emerald-100 hover:shadow-[0_20px_50px_-10px_rgba(16,185,129,0.1)] transition duration-500 overflow-hidden">
+                            <div
+                                class="absolute -right-10 -bottom-10 text-[12rem] text-emerald-50 opacity-40 rotate-12 z-0 pointer-events-none">
+                                <i class="fa-solid fa-list-check"></i>
+                            </div>
+                            <div class="relative z-10 flex flex-col md:flex-row gap-8 items-start">
+                                <div
+                                    class="w-16 h-16 bg-emerald-50 rounded-2xl flex items-center justify-center text-3xl text-emerald-600 shadow-sm flex-shrink-0 group-hover:bg-emerald-600 group-hover:text-white group-hover:rotate-12 group-hover:scale-110 transition duration-500">
+                                    <i class="fa-solid fa-flag"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <h3 class="text-2xl font-bold text-slate-800 mb-4 flex items-center gap-3">
+                                        พันธกิจ <span
+                                            class="text-[10px] font-normal text-emerald-500 uppercase tracking-widest border border-emerald-100 px-2 py-0.5 rounded-full">Mission</span>
+                                    </h3>
+                                    <div id="school-mission-content"
+                                        class="text-slate-600 text-lg leading-loose font-light text-justify border-l-2 border-emerald-100 pl-4">
+                                        -</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                        <div
+                            class="group relative bg-white rounded-[2rem] p-8 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.05)] border border-sky-50 hover:border-sky-100 hover:shadow-[0_20px_50px_-10px_rgba(14,165,233,0.15)] hover:-translate-y-1 transition duration-500 overflow-hidden">
+                            <div
+                                class="absolute top-0 right-0 w-32 h-32 bg-sky-50 rounded-full blur-[50px] opacity-60 group-hover:opacity-100 transition duration-700 pointer-events-none">
+                            </div>
+                            <div class="relative z-10 flex flex-col sm:flex-row gap-6 items-start h-full">
+                                <div
+                                    class="w-16 h-16 bg-sky-50 rounded-2xl flex items-center justify-center text-3xl text-sky-600 shadow-sm flex-shrink-0 group-hover:rotate-12 group-hover:scale-110 transition duration-500">
+                                    <i class="fa-solid fa-eye"></i>
+                                </div>
+                                <div class="flex-1 flex flex-col h-full">
+                                    <h3
+                                        class="text-2xl font-bold text-slate-800 mb-3 tracking-wide flex items-center gap-3">
+                                        วิสัยทัศน์ <span
+                                            class="text-[10px] font-normal text-sky-500 uppercase tracking-widest border border-sky-100 px-2 py-0.5 rounded-full">Vision</span>
+                                    </h3>
+                                    <p id="info-vision"
+                                        class="text-slate-600 text-lg font-light leading-loose flex-grow">-</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div
+                            class="group relative bg-white rounded-[2rem] p-8 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.05)] border border-cyan-50 hover:border-cyan-100 hover:shadow-[0_20px_50px_-10px_rgba(6,182,212,0.15)] hover:-translate-y-1 transition duration-500 overflow-hidden">
+                            <div
+                                class="absolute bottom-0 left-0 w-32 h-32 bg-cyan-50 rounded-full blur-[50px] opacity-60 group-hover:opacity-100 transition duration-700 pointer-events-none">
+                            </div>
+                            <div class="relative z-10 flex flex-col sm:flex-row gap-6 items-start h-full">
+                                <div
+                                    class="w-16 h-16 bg-cyan-50 rounded-2xl flex items-center justify-center text-3xl text-cyan-600 shadow-sm flex-shrink-0 group-hover:rotate-12 group-hover:scale-110 transition duration-500">
+                                    <i class="fa-solid fa-fingerprint"></i>
+                                </div>
+                                <div class="flex-1 flex flex-col h-full">
+                                    <h3
+                                        class="text-2xl font-bold text-slate-800 mb-3 tracking-wide flex items-center gap-3">
+                                        อัตลักษณ์ <span
+                                            class="text-[10px] font-normal text-cyan-500 uppercase tracking-widest border border-cyan-100 px-2 py-0.5 rounded-full">Identity</span>
+                                    </h3>
+                                    <p id="school-identity-content"
+                                        class="text-slate-600 text-lg font-light leading-loose flex-grow">-</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div
+                            class="group relative bg-white rounded-[2rem] p-8 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.05)] border border-rose-50 hover:border-rose-100 hover:shadow-[0_20px_50px_-10px_rgba(244,63,94,0.15)] hover:-translate-y-1 transition duration-500 overflow-hidden">
+                            <div
+                                class="absolute top-0 right-0 w-32 h-32 bg-rose-50 rounded-full blur-[50px] opacity-60 group-hover:opacity-100 transition duration-700 pointer-events-none">
+                            </div>
+                            <div class="relative z-10 flex flex-col sm:flex-row gap-6 items-start h-full">
+                                <div
+                                    class="w-16 h-16 bg-rose-50 rounded-2xl flex items-center justify-center text-3xl text-rose-500 shadow-sm flex-shrink-0 group-hover:rotate-12 group-hover:scale-110 transition duration-500">
+                                    <i class="fa-solid fa-star"></i>
+                                </div>
+                                <div class="flex-1 flex flex-col h-full">
+                                    <h3
+                                        class="text-2xl font-bold text-slate-800 mb-3 tracking-wide flex items-center gap-3">
+                                        เอกลักษณ์ <span
+                                            class="text-[10px] font-normal text-rose-500 uppercase tracking-widest border border-rose-100 px-2 py-0.5 rounded-full">Unique</span>
+                                    </h3>
+                                    <p id="school-uniqueness-content"
+                                        class="text-slate-600 text-lg font-light leading-loose flex-grow">-</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div
+                            class="group relative bg-white rounded-[2rem] p-8 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.05)] border border-slate-100 hover:border-slate-200 hover:shadow-xl hover:-translate-y-1 transition duration-500 overflow-hidden">
+                            <div
+                                class="absolute bottom-0 left-0 w-32 h-32 bg-slate-50 rounded-full blur-[50px] opacity-60 group-hover:opacity-100 transition duration-700 pointer-events-none">
+                            </div>
+                            <div class="relative z-10 flex flex-col sm:flex-row gap-6 items-start h-full">
+                                <div
+                                    class="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center text-3xl text-slate-500 shadow-sm flex-shrink-0 group-hover:rotate-12 group-hover:scale-110 transition duration-500">
+                                    <i class="fa-solid fa-palette"></i>
+                                </div>
+                                <div class="flex-1 flex flex-col h-full">
+                                    <h3
+                                        class="text-2xl font-bold text-slate-800 mb-3 tracking-wide flex items-center gap-3">
+                                        สีประจำโรงเรียน <span
+                                            class="text-[10px] font-normal text-slate-400 uppercase tracking-widest border border-slate-200 px-2 py-0.5 rounded-full">Color</span>
+                                    </h3>
+                                    <div class="flex-grow flex items-center w-full">
+                                        <div id="school-color-box"
+                                            class="w-full h-14 rounded-xl shadow-inner border border-slate-100 ring-1 ring-slate-50">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div
+                            class="lg:col-span-2 group relative bg-slate-900 rounded-[2.5rem] p-8 shadow-2xl border border-slate-800 hover:-translate-y-1 transition duration-500 overflow-hidden">
+                            <div
+                                class="absolute top-0 right-0 w-96 h-96 bg-indigo-500/20 rounded-full blur-[80px] pointer-events-none">
+                            </div>
+                            <div
+                                class="absolute bottom-0 left-0 w-96 h-96 bg-purple-500/20 rounded-full blur-[80px] pointer-events-none">
+                            </div>
+
+                            <div class="relative z-10 flex flex-col md:flex-row gap-8 items-start h-full">
+                                <div
+                                    class="w-16 h-16 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center text-3xl text-white shadow-inner flex-shrink-0 border border-white/10 group-hover:bg-white group-hover:text-slate-900 group-hover:rotate-12 group-hover:scale-110 transition duration-500">
+                                    <i class="fa-solid fa-shirt"></i>
+                                </div>
+                                <div class="flex-1 w-full">
+                                    <h3
+                                        class="text-2xl font-bold text-white mb-6 tracking-wide flex items-center gap-3">
+                                        เครื่องแบบนักเรียน <span
+                                            class="text-[10px] font-normal text-slate-400 uppercase tracking-widest border border-slate-700 px-2 py-0.5 rounded-full">Uniform</span>
+                                    </h3>
+
+                                    <div
+                                        class="w-full bg-white/5 rounded-2xl border border-white/10 p-6 flex items-center justify-center min-h-[300px] relative overflow-hidden backdrop-blur-sm group-hover:bg-white/10 transition duration-500">
+                                        <img id="student-uniform-img" src="" alt="Uniform"
+                                            class="max-h-[300px] w-auto object-contain drop-shadow-[0_20px_50px_rgba(0,0,0,0.5)] group-hover:scale-105 transition duration-500 hidden">
+                                        <div id="uniform-placeholder" class="text-slate-500 flex flex-col items-center">
+                                            <i class="fa-solid fa-image text-5xl mb-2 opacity-50"></i>
+                                            <span class="text-sm tracking-widest uppercase">No Image Available</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+            </section>
+
+            <section id="page-school-board" class="page-content hidden">
+                <div class="bg-white rounded-2xl shadow p-8">
+                    <h2 class="section-title">คณะกรรมการสถานศึกษา</h2>
+                    <div id="school-board-container" class="mt-6"></div>
+                </div>
+            </section>
+            <section id="page-student-council" class="page-content hidden">
+                <div class="bg-white rounded-2xl shadow p-8">
+                    <h2 class="section-title">สภานักเรียน</h2>
+                    <div id="student-council-container" class="mt-6"></div>
+                </div>
+            </section>
+            <section id="page-personnel-list" class="page-content hidden">
+                <div class="bg-white rounded-2xl shadow p-8">
+                    <h2 class="section-title">บุคลากรปัจจุบัน</h2>
+                    <div id="personnel-list-container" class="mt-6"></div>
+                </div>
+            </section>
+            <section id="page-students" class="page-content hidden">
+                <div class="bg-white rounded-2xl shadow p-8">
+                    <h2 class="section-title">ข้อมูลนักเรียน</h2>
+                    <div id="student-summary-container" class="grid grid-cols-1 md:grid-cols-3 gap-4 my-6"></div>
+                    <div class="h-[400px]"><canvas id="studentChart"></canvas></div>
+                </div>
+            </section>
+            <section id="page-personnel-history" class="page-content hidden">
+                <div class="bg-white p-8 rounded-2xl shadow">
+                    <h2 class="section-title">ทำเนียบบุคลากร</h2>
+                    <div class="overflow-x-auto mt-4">
+                        <table class="w-full">
+                            <tbody id="personnel-history-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="page-news" class="page-content hidden">
+                <div class="max-w-5xl mx-auto animate-fade-in pb-20">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
+                        <div>
+                            <h2 class="text-4xl font-black text-slate-800 tracking-tight">ข่าวประชาสัมพันธ์</h2>
+                            <p class="text-slate-500 mt-2">ติดตามข่าวสารและกิจกรรมล่าสุดของโรงเรียน</p>
+                        </div>
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <div class="relative group">
+                                <div
+                                    class="flex items-center w-full md:w-[300px] bg-white border border-slate-200 rounded-full shadow-sm focus-within:ring-4 focus-within:ring-blue-500/10 focus-within:border-blue-500 transition-all duration-300">
+                                    <i class="fa-solid fa-magnifying-glass text-slate-400 pl-5 pr-2"></i>
+                                    <input type="text" id="search-news"
+                                        oninput="window.filterNews('search-news', 'news-container')"
+                                        placeholder="ค้นหาหัวข้อข่าว..."
+                                        class="w-full bg-transparent py-3 text-sm outline-none text-slate-700 placeholder:text-slate-400">
+                                </div>
+                            </div>
+                            <select id="filter-news-year" onchange="window.filterNews('search-news', 'news-container')"
+                                class="bg-white border border-slate-200 rounded-full px-4 py-3 text-sm text-slate-600 font-semibold shadow-sm focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none cursor-pointer">
+                                <option value="">ทุกปีการศึกษา</option>
+                                <option value="2568">2568</option>
+                                <option value="2567">2567</option>
+                                <option value="2566">2566</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="news-container" class="space-y-8"></div>
+
+                    <div id="news-pagination" class="mt-16 flex justify-center"></div>
+                </div>
+            </section>
+            <section id="page-teacher-achievements" class="page-content hidden">
+                <div class="max-w-7xl mx-auto animate-fade-in pb-20">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
+                        <h2 class="section-title !mb-0">ผลงานครูและบุคลากร</h2>
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <div class="relative group w-full md:w-auto">
+                                <div
+                                    class="flex items-center w-full md:w-[280px] bg-white border border-slate-200 rounded-full shadow-sm focus-within:ring-4 focus-within:ring-blue-500/10 focus-within:border-blue-500 transition-all duration-300">
+                                    <i class="fa-solid fa-magnifying-glass text-slate-400 pl-5 pr-2"></i>
+                                    <input type="text" id="search-teacher"
+                                        oninput="window.filterAchievements('search-teacher', 'filter-teacher-level', 'teacher-achievements-container')"
+                                        placeholder="ค้นชื่อครู/ชื่อรางวัล..."
+                                        class="w-full bg-transparent py-3 text-sm outline-none text-slate-700 placeholder:text-slate-400">
+                                </div>
+                            </div>
+                            <select id="filter-teacher-level"
+                                onchange="window.filterAchievements('search-teacher', 'filter-teacher-level', 'teacher-achievements-container')"
+                                class="bg-white border border-slate-200 rounded-full px-4 py-3 text-sm text-slate-600 font-semibold shadow-sm focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none cursor-pointer">
+                                <option value="all">ทุกระดับ</option>
+                                <option value="เขต">เขต</option>
+                                <option value="จังหวัด">จังหวัด</option>
+                                <option value="ชาติ">ชาติ</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="teacher-achievements-container"></div>
+                </div>
+            </section>
+
+            <section id="page-student-achievements" class="page-content hidden">
+                <div class="max-w-7xl mx-auto animate-fade-in pb-20">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
+                        <h2 class="section-title !mb-0">ผลงานนักเรียน</h2>
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <div class="relative group w-full md:w-auto">
+                                <div
+                                    class="flex items-center w-full md:w-[280px] bg-white border border-slate-200 rounded-full shadow-sm focus-within:ring-4 focus-within:ring-blue-500/10 focus-within:border-blue-500 transition-all duration-300">
+                                    <i class="fa-solid fa-magnifying-glass text-slate-400 pl-5 pr-2"></i>
+                                    <input type="text" id="search-student"
+                                        oninput="window.filterAchievements('search-student', 'filter-student-level', 'student-achievements-container')"
+                                        placeholder="ค้นชื่อนักเรียน/รางวัล..."
+                                        class="w-full bg-transparent py-3 text-sm outline-none text-slate-700 placeholder:text-slate-400">
+                                </div>
+                            </div>
+                            <select id="filter-student-level"
+                                onchange="window.filterAchievements('search-student', 'filter-student-level', 'student-achievements-container')"
+                                class="bg-white border border-slate-200 rounded-full px-4 py-3 text-sm text-slate-600 font-semibold shadow-sm focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none cursor-pointer">
+                                <option value="all">ทุกระดับ</option>
+                                <option value="เขต">เขต</option>
+                                <option value="จังหวัด">จังหวัด</option>
+                                <option value="ชาติ">ชาติ</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="student-achievements-container"></div>
+                </div>
+            </section>
+
+            <section id="page-school-achievements" class="page-content hidden">
+                <div class="max-w-7xl mx-auto animate-fade-in pb-20">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
+                        <h2 class="section-title !mb-0">ผลงานสถานศึกษา</h2>
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <div class="relative group w-full md:w-auto">
+                                <div
+                                    class="flex items-center w-full md:w-[280px] bg-white border border-slate-200 rounded-full shadow-sm focus-within:ring-4 focus-within:ring-blue-500/10 focus-within:border-blue-500 transition-all duration-300">
+                                    <i class="fa-solid fa-magnifying-glass text-slate-400 pl-5 pr-2"></i>
+                                    <input type="text" id="search-school"
+                                        oninput="window.filterAchievements('search-school', 'filter-school-level', 'school-achievements-container')"
+                                        placeholder="ค้นหาชื่อรางวัล/รายการ..."
+                                        class="w-full bg-transparent py-3 text-sm outline-none text-slate-700 placeholder:text-slate-400">
+                                </div>
+                            </div>
+                            <select id="filter-school-level"
+                                onchange="window.filterAchievements('search-school', 'filter-school-level', 'school-achievements-container')"
+                                class="bg-white border border-slate-200 rounded-full px-4 py-3 text-sm text-slate-600 font-semibold shadow-sm focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none cursor-pointer">
+                                <option value="all">ทุกระดับ</option>
+                                <option value="เขต">เขต</option>
+                                <option value="จังหวัด">จังหวัด</option>
+                                <option value="ชาติ">ชาติ</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="school-achievements-container"></div>
+                </div>
+            </section>
+            <section id="page-innovations" class="page-content hidden">
+                <div class="max-w-7xl mx-auto animate-fade-in pb-20">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
+                        <div>
+                            <h2 class="text-4xl font-black text-slate-800 tracking-tight flex items-center gap-3">
+                                <i class="fa-solid fa-lightbulb text-amber-400"></i> คลังนวัตกรรม
+                            </h2>
+                            <p class="text-slate-500 mt-2">รวมผลงานนวัตกรรมและสื่อการสอนของบุคลากร</p>
+                        </div>
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <div class="relative group">
+                                <div
+                                    class="flex items-center w-full md:w-[280px] bg-white border border-slate-200 rounded-full shadow-sm focus-within:ring-4 focus-within:ring-blue-500/10 focus-within:border-blue-500 transition-all duration-300">
+                                    <i class="fa-solid fa-magnifying-glass text-slate-400 pl-5 pr-2"></i>
+                                    <input type="text" id="search-innovations"
+                                        oninput="window.filterInnovations('search-innovations')"
+                                        placeholder="ค้นหาชื่อผลงาน/ผู้จัดทำ..."
+                                        class="w-full bg-transparent py-3 text-sm outline-none text-slate-700 placeholder:text-slate-400">
+                                </div>
+                            </div>
+                            <select id="filter-innovations-subject"
+                                onchange="window.filterInnovations('search-innovations')"
+                                class="bg-white border border-slate-200 rounded-full px-4 py-3 text-sm text-slate-600 font-semibold shadow-sm focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none cursor-pointer">
+                                <option value="">ทุกกลุ่มสาระ</option>
+                                <option value="คณิตศาสตร์">คณิตศาสตร์</option>
+                                <option value="วิทยาศาสตร์">วิทยาศาสตร์</option>
+                                <option value="ภาษาไทย">ภาษาไทย</option>
+                                <option value="ภาษาอังกฤษ">ภาษาอังกฤษ</option>
+                                <option value="สังคมศึกษา">สังคมศึกษา</option>
+                                <option value="การงานอาชีพ">การงานอาชีพ</option>
+                                <option value="สุขะ - พละ">สุขะ - พละ</option>
+                                <option value="ศิลปะ">ศิลปะ</option>
+                                <option value="ปฐมวัย">ปฐมวัย</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="innovations-container"></div>
+
+                    <div id="innovations-pagination" class="mt-12 flex justify-center"></div>
+                </div>
+            </section>
+
+            <section id="page-academic-onet" class="page-content hidden">
+                <div class="max-w-5xl mx-auto animate-fade-in pb-16 space-y-6">
+                    <h2 class="section-title text-green-600 border-green-500">ผลสัมฤทธิ์ O-NET</h2>
+                    <!-- รูปสรุปผล + เปรียบเทียบย้อนหลัง -->
+                    <div id="onet-summary-imgs" class="hidden">
+                        <p
+                            class="text-xs font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                            <span class="w-4 h-px bg-slate-200"></span> สรุปผลและเปรียบเทียบย้อนหลัง <span
+                                class="flex-1 h-px bg-slate-200"></span>
+                        </p>
+                        <div id="onet-imgs-grid" class="grid gap-4"></div>
+                    </div>
+                    <!-- เส้นแบ่ง -->
+                    <div id="onet-divider" class="hidden h-px bg-slate-100"></div>
+                    <!-- รายการเอกสาร -->
+                    <div>
+                        <p
+                            class="text-xs font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                            <span class="w-4 h-px bg-slate-200"></span> เอกสาร / ไฟล์ผลสัมฤทธิ์ <span
+                                class="flex-1 h-px bg-slate-200"></span>
+                        </p>
+                        <div id="onet-container"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="page-academic-nt" class="page-content hidden">
+                <div class="max-w-5xl mx-auto animate-fade-in pb-16 space-y-6">
+                    <h2 class="section-title text-blue-600 border-blue-500">ผลสัมฤทธิ์ NT</h2>
+                    <div id="nt-summary-imgs" class="hidden">
+                        <p
+                            class="text-xs font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                            <span class="w-4 h-px bg-slate-200"></span> สรุปผลและเปรียบเทียบย้อนหลัง <span
+                                class="flex-1 h-px bg-slate-200"></span>
+                        </p>
+                        <div id="nt-imgs-grid" class="grid gap-4"></div>
+                    </div>
+                    <div id="nt-divider" class="hidden h-px bg-slate-100"></div>
+                    <div>
+                        <p
+                            class="text-xs font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                            <span class="w-4 h-px bg-slate-200"></span> เอกสาร / ไฟล์ผลสัมฤทธิ์ <span
+                                class="flex-1 h-px bg-slate-200"></span>
+                        </p>
+                        <div id="nt-container"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="page-academic-rt" class="page-content hidden">
+                <div class="max-w-5xl mx-auto animate-fade-in pb-16 space-y-6">
+                    <h2 class="section-title text-purple-600 border-purple-500">ผลสัมฤทธิ์ RT</h2>
+                    <div id="rt-summary-imgs" class="hidden">
+                        <p
+                            class="text-xs font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                            <span class="w-4 h-px bg-slate-200"></span> สรุปผลและเปรียบเทียบย้อนหลัง <span
+                                class="flex-1 h-px bg-slate-200"></span>
+                        </p>
+                        <div id="rt-imgs-grid" class="grid gap-4"></div>
+                    </div>
+                    <div id="rt-divider" class="hidden h-px bg-slate-100"></div>
+                    <div>
+                        <p
+                            class="text-xs font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                            <span class="w-4 h-px bg-slate-200"></span> เอกสาร / ไฟล์ผลสัมฤทธิ์ <span
+                                class="flex-1 h-px bg-slate-200"></span>
+                        </p>
+                        <div id="rt-container"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="page-documents-official" class="page-content hidden">
+                <div class="max-w-5xl mx-auto animate-fade-in pb-16">
+                    <h2 class="section-title mb-6">เอกสารราชการ</h2>
+                    <div id="documents-official-container"></div>
+                </div>
+            </section>
+
+            <section id="page-documents-forms" class="page-content hidden">
+                <div class="max-w-5xl mx-auto animate-fade-in pb-16">
+                    <h2 class="section-title mb-6">แบบฟอร์มต่าง ๆ</h2>
+                    <div id="documents-forms-container"></div>
+                </div>
+            </section>
+
+            <!-- ===== CALENDAR PAGE ===== -->
+            <section id="page-calendar" class="page-content hidden">
+                <div class="max-w-6xl mx-auto animate-fade-in pb-20">
+                    <h2 class="text-4xl font-black text-slate-800 tracking-tight flex items-center gap-3 mb-8">
+                        <i class="fa-regular fa-calendar text-indigo-500"></i> ปฏิทินกิจกรรม
+                    </h2>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+                        <!-- Large Calendar Widget -->
+                        <div class="lg:col-span-5">
+                            <div class="bg-white rounded-[2.5rem] shadow-xl border border-slate-100 p-6">
+                                <!-- Calendar Header -->
+                                <div class="flex items-center justify-between mb-4">
+                                    <button onclick="window.calendarPrev(); window.renderFullCalendarList()"
+                                        class="w-9 h-9 rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 text-slate-400 flex items-center justify-center transition text-sm"><i
+                                            class="fa-solid fa-chevron-left"></i></button>
+                                    <span id="cal-page-month-label" class="text-base font-bold text-slate-700"></span>
+                                    <button onclick="window.calendarNext(); window.renderFullCalendarList()"
+                                        class="w-9 h-9 rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 text-slate-400 flex items-center justify-center transition text-sm"><i
+                                            class="fa-solid fa-chevron-right"></i></button>
+                                </div>
+                                <!-- Day headers -->
+                                <div class="grid grid-cols-7 text-center mb-2">
+                                    <div class="text-[11px] font-bold text-red-400 py-1">อา</div>
+                                    <div class="text-[11px] font-bold text-slate-400 py-1">จ</div>
+                                    <div class="text-[11px] font-bold text-slate-400 py-1">อ</div>
+                                    <div class="text-[11px] font-bold text-slate-400 py-1">พ</div>
+                                    <div class="text-[11px] font-bold text-slate-400 py-1">พฤ</div>
+                                    <div class="text-[11px] font-bold text-slate-400 py-1">ศ</div>
+                                    <div class="text-[11px] font-bold text-blue-400 py-1">ส</div>
+                                </div>
+                                <div id="cal-page-grid" class="grid grid-cols-7 gap-0.5"></div>
+                                <!-- Legend -->
+                                <div class="flex flex-wrap gap-x-4 gap-y-1.5 mt-4 pt-4 border-t border-slate-50">
+                                    <span class="flex items-center gap-1.5 text-[10px] text-slate-500 font-medium"><span
+                                            class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>วิชาการ</span>
+                                    <span class="flex items-center gap-1.5 text-[10px] text-slate-500 font-medium"><span
+                                            class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>กิจกรรม</span>
+                                    <span class="flex items-center gap-1.5 text-[10px] text-slate-500 font-medium"><span
+                                            class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>สอบ</span>
+                                    <span class="flex items-center gap-1.5 text-[10px] text-slate-500 font-medium"><span
+                                            class="w-2.5 h-2.5 rounded-full bg-red-500"></span>วันหยุด</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Event List Panel -->
+                        <div class="lg:col-span-7">
+                            <div class="bg-white rounded-[2.5rem] shadow-xl border border-slate-100 p-6 h-full">
+                                <h3 id="cal-list-title"
+                                    class="font-bold text-slate-700 text-base mb-4 flex items-center gap-2">
+                                    <i class="fa-solid fa-list-ul text-indigo-400 text-sm"></i> กิจกรรมทั้งหมด
+                                </h3>
+                                <div id="calendar-full-list" class="space-y-2 max-h-[520px] overflow-y-auto pr-1">
+                                    <div class="text-center py-10 text-slate-300 text-sm">กำลังโหลด...</div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== GALLERY PAGE ===== -->
+            <section id="page-gallery" class="page-content hidden">
+                <div class="max-w-7xl mx-auto animate-fade-in pb-20">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+                        <div>
+                            <h2 class="text-4xl font-black text-slate-800 tracking-tight flex items-center gap-3">
+                                <i class="fa-solid fa-images text-pink-500"></i> แกลลอรี่ภาพกิจกรรม
+                            </h2>
+                            <p class="text-slate-500 mt-2">ภาพกิจกรรมและความประทับใจของโรงเรียน</p>
+                        </div>
+                    </div>
+                    <div id="gallery-albums-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="col-span-3 text-center py-16 text-slate-300"><i
+                                class="fa-solid fa-images text-5xl mb-3 block"></i>กำลังโหลดแกลลอรี่...</div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <div class="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
+        <div id="music-player-controls"
+            class="bg-white p-2 rounded-full shadow-xl border border-gray-200 hidden flex items-center gap-2 pr-4 animate-fade-in">
+            <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 animate-pulse">
+                <i class="fa-solid fa-music"></i>
+            </div><span class="text-xs font-bold text-gray-600">เพลงมาร์ช</span><button onclick="toggleMusic()"
+                class="text-gray-400 hover:text-red-500"><i class="fa-solid fa-times"></i></button>
+        </div>
+        <button id="music-toggle-btn" onclick="toggleMusic()"
+            class="w-12 h-12 bg-white text-blue-600 rounded-full shadow-lg border border-gray-100 flex items-center justify-center hover:scale-110 transition text-xl relative"><i
+                id="music-icon" class="fa-solid fa-play ml-1"></i><span
+                class="absolute top-0 right-0 w-3 h-3 bg-red-500 rounded-full animate-ping hidden"
+                id="music-indicator"></span></button>
+    </div>
+    <audio id="school-song" loop></audio>
+
+    <footer class="bg-[#0f172a] text-slate-400 py-8 mt-auto border-t border-white/5 relative z-10">
+        <div class="container mx-auto px-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 items-center gap-6">
+
+                <div class="flex items-center justify-center md:justify-start gap-4 order-2 md:order-1">
+                    <a id="footer-facebook" href="#" target="_blank"
+                        class="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-base hover:bg-blue-600 hover:text-white transition-all transform hover:scale-110 hidden">
+                        <i class="fa-brands fa-facebook-f"></i>
+                    </a>
+                    <a id="footer-youtube" href="#" target="_blank"
+                        class="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-base hover:bg-red-600 hover:text-white transition-all transform hover:scale-110 hidden">
+                        <i class="fa-brands fa-youtube"></i>
+                    </a>
+                </div>
+
+                <div class="text-center order-1 md:order-2">
+                    <p class="text-[10px] md:text-[11px] font-bold uppercase tracking-[0.2em] opacity-50">
+                        DEV BY KRUMIN | © 2025 ALL RIGHTS RESERVED.
+                    </p>
+                </div>
+
+                <div class="hidden md:flex justify-end order-3">
+                    <p id="footer-school-name"
+                        class="text-[9px] font-black uppercase opacity-20 tracking-[0.2em] truncate max-w-[200px]"></p>
+                </div>
+
+            </div>
+        </div>
+    </footer>
+    <!-- ===== CALENDAR EVENT MODAL ===== -->
+    <div id="calendar-event-modal"
+        class="fixed inset-0 bg-slate-900/60 hidden z-[90] flex items-center justify-center backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-fade-in">
+            <div
+                class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-indigo-50 to-white">
+                <h3 id="calendar-modal-title" class="font-bold text-slate-800 flex items-center gap-2"><i
+                        class="fa-regular fa-calendar text-indigo-500"></i> กิจกรรม</h3>
+                <button onclick="document.getElementById('calendar-event-modal').classList.add('hidden')"
+                    class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-50 text-slate-400 hover:text-red-500 flex items-center justify-center transition-all"><i
+                        class="fa-solid fa-times text-sm"></i></button>
+            </div>
+            <div id="calendar-modal-body" class="p-5 max-h-[60vh] overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- ===== GALLERY PHOTO MODAL ===== -->
+    <div id="gallery-photo-modal" class="fixed inset-0 bg-slate-900/80 hidden z-[90] flex flex-col backdrop-blur-md">
+        <div class="flex items-center justify-between px-6 py-4 bg-white/10 backdrop-blur flex-shrink-0">
+            <h3 id="gallery-modal-title" class="font-bold text-white flex items-center gap-2 text-lg"><i
+                    class="fa-solid fa-images text-pink-400"></i> <span></span></h3>
+            <button onclick="window.closeGalleryAlbum()"
+                class="w-9 h-9 rounded-xl bg-white/10 hover:bg-red-500 text-white flex items-center justify-center transition-all"><i
+                    class="fa-solid fa-times"></i></button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4 md:p-6">
+            <div id="gallery-modal-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== LIGHTBOX ===== -->
+    <div id="lightbox-modal" class="fixed inset-0 bg-black/95 hidden z-[100] flex items-center justify-center p-4">
+        <button onclick="window.closeLightbox()"
+            class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center z-10 transition"><i
+                class="fa-solid fa-times text-lg"></i></button>
+        <button onclick="window.lightboxNav(-1)"
+            class="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center z-10 transition text-xl"><i
+                class="fa-solid fa-chevron-left"></i></button>
+        <img id="lightbox-img" src="" class="max-h-screen max-w-full object-contain rounded-xl shadow-2xl"
+            style="max-height:90vh">
+        <button onclick="window.lightboxNav(1)"
+            class="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center z-10 transition text-xl"><i
+                class="fa-solid fa-chevron-right"></i></button>
+    </div>
+
+    <!-- ===== TEACHER LOGIN MODAL ===== -->
+    <div id="teacher-login-modal"
+        class="fixed inset-0 bg-slate-900/70 hidden z-[101] flex items-center justify-center backdrop-blur-md">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm relative overflow-hidden mx-4">
+            <div
+                class="bg-gradient-to-r from-violet-600 to-purple-600 px-8 pt-8 pb-6 text-center relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
+                <div
+                    class="w-14 h-14 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mx-auto mb-3 border border-white/10">
+                    <i class="fa-solid fa-graduation-cap text-white text-xl"></i>
+                </div>
+                <h2 class="text-xl font-bold text-white">เข้าสู่ระบบครู</h2>
+                <p class="text-violet-200 text-xs mt-1">ระบบเอกสาร ปพ.5 / ปพ.6</p>
+            </div>
+            <button onclick="document.getElementById('teacher-login-modal').classList.add('hidden')"
+                class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white/70 hover:text-white flex items-center justify-center transition-all">
+                <i class="fa-solid fa-times text-sm"></i>
+            </button>
+            <div class="p-8 space-y-4">
+                <div>
+                    <label
+                        class="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wider">ชื่อผู้ใช้</label>
+                    <input type="text" id="teacher-username"
+                        class="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500 outline-none transition-all text-sm"
+                        placeholder="teacher01">
+                </div>
+                <div>
+                    <label
+                        class="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wider">รหัสผ่าน</label>
+                    <input type="password" id="teacher-password"
+                        class="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500 outline-none transition-all text-sm"
+                        placeholder="••••••••">
+                </div>
+                <p id="teacher-login-error" class="text-red-500 text-xs hidden"></p>
+                <button id="btn-teacher-login" onclick="handleTeacherLogin()"
+                    class="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white py-3 rounded-xl font-bold shadow-lg transition-all text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> เข้าสู่ระบบ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== PAW SYSTEM SELECT MODAL ===== -->
+    <div id="paw-select-modal"
+        class="fixed inset-0 bg-slate-900/70 hidden z-[101] flex items-center justify-center backdrop-blur-md">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md relative mx-4">
+            <div class="bg-gradient-to-r from-violet-600 to-purple-600 px-6 pt-6 pb-4 text-center rounded-t-2xl">
+                <h2 class="text-lg font-bold text-white">ระบบเอกสารปพ.</h2>
+                <p id="paw-teacher-greeting" class="text-violet-200 text-xs mt-0.5"></p>
+            </div>
+            <button onclick="document.getElementById('paw-select-modal').classList.add('hidden')"
+                class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white/70 hover:text-white flex items-center justify-center transition-all">
+                <i class="fa-solid fa-times text-sm"></i>
+            </button>
+            <div class="p-6 grid grid-cols-2 gap-4">
+                <a href="p5.html"
+                    class="flex flex-col items-center gap-3 p-5 rounded-xl border-2 border-indigo-100 hover:border-indigo-400 hover:bg-indigo-50 transition-all group">
+                    <div
+                        class="w-14 h-14 bg-indigo-100 group-hover:bg-indigo-200 rounded-2xl flex items-center justify-center transition">
+                        <i class="fa-solid fa-book-open text-indigo-600 text-2xl"></i>
+                    </div>
+                    <div class="text-center">
+                        <p class="font-bold text-slate-700 text-sm">ปพ.5</p>
+                        <p class="text-xs text-slate-500 mt-0.5">บันทึกผลการเรียน</p>
+                    </div>
+                </a>
+                <a href="p6.html"
+                    class="flex flex-col items-center gap-3 p-5 rounded-xl border-2 border-violet-100 hover:border-violet-400 hover:bg-violet-50 transition-all group">
+                    <div
+                        class="w-14 h-14 bg-violet-100 group-hover:bg-violet-200 rounded-2xl flex items-center justify-center transition">
+                        <i class="fa-solid fa-user-graduate text-violet-600 text-2xl"></i>
+                    </div>
+                    <div class="text-center">
+                        <p class="font-bold text-slate-700 text-sm">ปพ.6</p>
+                        <p class="text-xs text-slate-500 mt-0.5">บันทึกพัฒนาการผู้เรียน</p>
+                    </div>
+                </a>
+            </div>
+            <div class="px-6 pb-4 flex justify-end">
+                <button onclick="teacherLogoutFromIndex()"
+                    class="text-xs text-slate-400 hover:text-red-500 flex items-center gap-1 transition">
+                    <i class="fa-solid fa-right-from-bracket text-[10px]"></i> ออกจากระบบ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="login-modal"
+        class="fixed inset-0 bg-slate-900/70 hidden z-[100] flex items-center justify-center backdrop-blur-md">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm relative animate-fade-in overflow-hidden mx-4">
+            <!-- Gradient Header -->
+            <div
+                class="bg-gradient-to-r from-indigo-600 to-violet-600 px-8 pt-8 pb-6 text-center relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
+                <div
+                    class="w-14 h-14 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mx-auto mb-3 border border-white/10">
+                    <i class="fa-solid fa-lock text-white text-xl"></i>
+                </div>
+                <h2 class="text-xl font-bold text-white">เข้าสู่ระบบผู้ดูแล</h2>
+                <p class="text-indigo-200 text-xs mt-1">School Admin Panel</p>
+            </div>
+            <button onclick="document.getElementById('login-modal').classList.add('hidden')"
+                class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white/70 hover:text-white flex items-center justify-center transition-all">
+                <i class="fa-solid fa-times text-sm"></i>
+            </button>
+            <form onsubmit="handleSupabaseLogin(event)" class="p-8 space-y-4">
+                <div>
+                    <label
+                        class="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wider">อีเมล</label>
+                    <input type="email" id="login-email"
+                        class="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all text-sm hover:border-slate-300"
+                        placeholder="admin@school.ac.th" required>
+                </div>
+                <div>
+                    <label
+                        class="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wider">รหัสผ่าน</label>
+                    <input type="password" id="login-password"
+                        class="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all text-sm hover:border-slate-300"
+                        placeholder="••••••••" required>
+                </div>
+                <button type="submit"
+                    class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-3 rounded-xl font-bold shadow-lg shadow-indigo-500/20 hover:shadow-xl transition-all text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> เข้าสู่ระบบ
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="./script.js"></script>
+    <script>
+        const PROJECT_URL = 'https://dazypxnsfwdwrqluicbc.supabase.co';
+        const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRhenlweG5zZndkd3JxbHVpY2JjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjcxNDkzMDIsImV4cCI6MjA4MjcyNTMwMn0.hAxjy_poDer5ywgRAZwzTkXF-OAcpduLxESW3v5adxo';
+        let supabaseClient;
+        try { supabaseClient = window.supabase.createClient(PROJECT_URL, ANON_KEY); } catch (e) { console.error(e); }
+        async function handleSupabaseLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            try {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                if (error) throw error;
+                alert("ยินดีต้อนรับเข้าสู่ระบบ!");
+                window.location.href = 'admin.html';
+            } catch (error) { alert("เข้าสู่ระบบไม่สำเร็จ: " + error.message); }
+        }
+        let isPlaying = false;
+        function toggleMusic() {
+            const audio = document.getElementById('school-song');
+            const icon = document.getElementById('music-icon');
+            if (isPlaying) { audio.pause(); icon.classList.replace('fa-pause', 'fa-play'); }
+            else { audio.play(); icon.classList.replace('fa-play', 'fa-pause'); }
+            isPlaying = !isPlaying;
+        }
+
+        // ===== TEACHER LOGIN (ปพ.5 / ปพ.6) =====
+        const PAW_SESSION_KEY = 'paw_teacher_session';
+
+        function getTeacherSession() {
+            try { return JSON.parse(sessionStorage.getItem(PAW_SESSION_KEY)); } catch { return null; }
+        }
+
+        function updatePawBadge() {
+            const t = getTeacherSession();
+            ['paw-login-badge', 'paw-login-badge-mobile'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', !t);
+            });
+        }
+
+        window.openTeacherLoginOrPaw = function (e) {
+            e.preventDefault();
+            const t = getTeacherSession();
+            if (t) {
+                window.location.href = 'paw.html';
+            } else {
+                document.getElementById('teacher-login-error').classList.add('hidden');
+                document.getElementById('teacher-username').value = '';
+                document.getElementById('teacher-password').value = '';
+                document.getElementById('teacher-login-modal').classList.remove('hidden');
+                setTimeout(function () { document.getElementById('teacher-username').focus(); }, 100);
+            }
+        };
+
+        window.handleTeacherLogin = async function () {
+            const username = document.getElementById('teacher-username').value.trim();
+            const password = document.getElementById('teacher-password').value;
+            const errEl = document.getElementById('teacher-login-error');
+            const btn = document.getElementById('btn-teacher-login');
+            if (!username || !password) {
+                errEl.textContent = 'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังตรวจสอบ...';
+            btn.disabled = true;
+            errEl.classList.add('hidden');
+            try {
+                const { data, error } = await supabaseClient.rpc('authenticate_teacher', {
+                    p_username: username,
+                    p_password: password
+                });
+                if (error) throw error;
+                if (!data || data.length === 0) throw new Error('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+                const teacher = data[0];
+                sessionStorage.setItem(PAW_SESSION_KEY, JSON.stringify(teacher));
+                document.getElementById('teacher-login-modal').classList.add('hidden');
+                updatePawBadge();
+                window.location.href = 'paw.html';
+            } catch (err) {
+                errEl.textContent = err.message || 'เกิดข้อผิดพลาด กรุณาลองใหม่';
+                errEl.classList.remove('hidden');
+            } finally {
+                btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> เข้าสู่ระบบ';
+                btn.disabled = false;
+            }
+        };
+
+        window.teacherLogoutFromIndex = function () {
+            sessionStorage.removeItem(PAW_SESSION_KEY);
+            updatePawBadge();
+        };
+
+        document.addEventListener('DOMContentLoaded', function () {
+            ['teacher-username', 'teacher-password'].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) el.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') window.handleTeacherLogin();
+                });
+            });
+            updatePawBadge();
+        });
+        // ===== END TEACHER LOGIN =====
+
+        // ✅ ฟังก์ชันปิด Announcement Modal (เพิ่มเข้าไปเพื่อให้ทำงานได้)
+        window.closeAnnouncement = () => {
+            const modal = document.getElementById('announcement-modal');
+            modal.classList.add('hidden');
+        };
+
+        // Render full calendar list when page-calendar is shown
+        document.addEventListener('DOMContentLoaded', () => {
+            const calObs = new MutationObserver(() => {
+                const pg = document.getElementById('page-calendar');
+                if (pg && !pg.classList.contains('hidden')) {
+                    setTimeout(() => { renderPageCalendar(); renderFullCalendarList(); }, 50);
+                }
+            });
+            const calPage = document.getElementById('page-calendar');
+            if (calPage) calObs.observe(calPage, { attributes: true, attributeFilter: ['class'] });
+        });
+
+        // ===== Render big calendar on page-calendar =====
+        function renderPageCalendar() {
+            const grid = document.getElementById('cal-page-grid');
+            const label = document.getElementById('cal-page-month-label');
+            if (!grid || !window.calendarPrev) return;
+
+            // Reuse same calendarCurrentDate from ui.js via window
+            const d = window._calCurrentDate ? window._calCurrentDate() : new Date();
+            const year = d.getFullYear(), month = d.getMonth();
+            const thMonthsFull = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+                'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+            if (label) label.textContent = thMonthsFull[month] + ' ' + (year + 543);
+
+            const events = window._calendarEventsAll || [];
+            const typeColors = { academic: 'bg-blue-500', activity: 'bg-emerald-500', holiday: 'bg-red-500', exam: 'bg-amber-500', other: 'bg-slate-400' };
+            const eventMap = {};
+            events.forEach(ev => {
+                const ds = ev.start_date ? ev.start_date.split('T')[0] : null;
+                if (!ds) return;
+                if (!eventMap[ds]) eventMap[ds] = [];
+                eventMap[ds].push(ev);
+            });
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const today = new Date();
+            let html = '';
+            for (let i = 0; i < firstDay; i++) html += '<div></div>';
+            for (let day = 1; day <= daysInMonth; day++) {
+                const ds = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+                const isToday = today.getFullYear() === year && today.getMonth() === month && today.getDate() === day;
+                const evs = eventMap[ds] || [];
+                const dotColor = evs.length > 0 ? (typeColors[evs[0].type] || 'bg-slate-400') : '';
+                const isSun = (firstDay + day - 1) % 7 === 0;
+                const isSat = (firstDay + day - 1) % 7 === 6;
+                html += `<div class="flex flex-col items-center py-1.5 rounded-xl cursor-pointer hover:bg-slate-50 transition group
+                    ${isToday ? 'bg-indigo-600 hover:bg-indigo-700' : ''}"
+                    ${evs.length > 0 ? `onclick="window.showCalendarEvent('${ds}')"` : ''}>
+                    <span class="text-sm font-bold leading-none ${isToday ? 'text-white' : isSun ? 'text-red-500' : isSat ? 'text-blue-500' : 'text-slate-700'}">${day}</span>
+                    ${evs.length > 0
+                        ? `<span class="w-1.5 h-1.5 rounded-full mt-1 ${isToday ? 'bg-white' : dotColor}"></span>`
+                        : '<span class="w-1.5 h-1.5 mt-1"></span>'}
+                </div>`;
+            }
+            grid.innerHTML = html;
+        }
+        window.renderPageCalendar = renderPageCalendar;
+
+        function renderFullCalendarList() {
+            const c = document.getElementById('calendar-full-list');
+            const titleEl = document.getElementById('cal-list-title');
+            if (!c) return;
+            const allEvents = window._calendarEventsAll || [];
+            const typeLabel = { academic: 'วิชาการ', activity: 'กิจกรรม', holiday: 'วันหยุด', exam: 'สอบ', other: 'อื่นๆ' };
+            const typeBg = { academic: 'bg-blue-100 text-blue-700', activity: 'bg-emerald-100 text-emerald-700', holiday: 'bg-red-100 text-red-700', exam: 'bg-amber-100 text-amber-700', other: 'bg-slate-100 text-slate-600' };
+            const typeDot = { academic: 'bg-blue-500', activity: 'bg-emerald-500', holiday: 'bg-red-500', exam: 'bg-amber-500', other: 'bg-slate-400' };
+            const thMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            const thMonthsFull = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+
+            // Filter to current calendar month
+            const cur = window._calCurrentDate ? window._calCurrentDate() : new Date();
+            const curY = cur.getFullYear(), curM = cur.getMonth();
+            const events = allEvents.filter(e => {
+                if (!e.start_date) return false;
+                const d = new Date(e.start_date);
+                return d.getFullYear() === curY && d.getMonth() === curM;
+            });
+
+            if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-list-ul text-indigo-400 text-sm mr-2"></i>กิจกรรม${thMonthsFull[curM]} ${curY + 543}`;
+
+            if (!events.length) {
+                c.innerHTML = `<div class="text-center py-10 text-slate-300 text-sm"><i class="fa-regular fa-calendar-xmark text-4xl block mb-2"></i>ไม่มีกิจกรรมในเดือนนี้</div>`;
+                return;
+            }
+            const sorted = [...events].sort((a, b) => new Date(a.start_date) - new Date(b.start_date));
+            c.innerHTML = sorted.map(e => {
+                const d = new Date(e.start_date);
+                const de = e.end_date ? new Date(e.end_date) : null;
+                const lbl = typeLabel[e.type] || 'อื่นๆ';
+                const clr = typeBg[e.type] || typeBg.other;
+                const dot = typeDot[e.type] || typeDot.other;
+                const endStr = de && de.toDateString() !== d.toDateString()
+                    ? ` – ${de.getDate()} ${thMonths[de.getMonth()]}` : '';
+                return `<div class="flex items-center gap-3 rounded-2xl px-4 py-3.5 border border-slate-100 hover:border-indigo-100 hover:bg-indigo-50/30 transition group cursor-default">
+                    <div class="w-1.5 h-10 rounded-full ${dot} flex-shrink-0"></div>
+                    <div class="w-10 text-center flex-shrink-0">
+                        <p class="text-xl font-black text-slate-700 leading-none">${d.getDate()}</p>
+                        <p class="text-[9px] font-bold text-slate-400 mt-0.5">${thMonths[d.getMonth()]}${endStr}</p>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="font-bold text-slate-800 text-sm group-hover:text-indigo-700 transition">${e.title}</p>
+                        ${e.description ? `<p class="text-[11px] text-slate-400 mt-0.5 truncate">${e.description}</p>` : ''}
+                        ${e.location ? `<p class="text-[10px] text-slate-400 mt-0.5"><i class="fa-solid fa-location-dot mr-1 text-indigo-300"></i>${e.location}</p>` : ''}
+                    </div>
+                    <span class="px-2.5 py-1 rounded-xl text-[10px] font-bold ${clr} flex-shrink-0">${lbl}</span>
+                </div>`;
+            }).join('');
+        }
+        window.renderFullCalendarList = renderFullCalendarList;
+    </script>
+</body>
+
+</html>

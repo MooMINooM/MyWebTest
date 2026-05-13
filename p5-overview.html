@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ภาพรวม ปพ.5 — ทั้งโรงเรียน</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Sarabun', 'sans-serif'] } } } }</script>
+
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background: #f1f5f9; }
+
+        /* ── Scrollable Table Wrapper ── */
+        #overview-wrap {
+            overflow-x: auto;
+            overflow-y: auto;
+            max-height: calc(100vh - 260px);
+            border-radius: 14px;
+            box-shadow: 0 1px 4px rgba(0,0,0,.08);
+        }
+
+        /* ── Table Base ── */
+        #overview-table {
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 12px;
+            min-width: max-content;
+        }
+
+        /* ── Sticky Header ── */
+        #overview-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: #fff;
+        }
+
+        /* ── Frozen Left Columns ── */
+        .col-no   { position: sticky; left: 0;    z-index: 15; min-width: 38px;  max-width: 38px; }
+        .col-sid  { position: sticky; left: 38px;  z-index: 15; min-width: 72px;  max-width: 72px; }
+        .col-name { position: sticky; left: 110px; z-index: 15; min-width: 180px; max-width: 180px; }
+
+        thead .col-no,
+        thead .col-sid,
+        thead .col-name { z-index: 30; }
+
+        /* shadow border on frozen cols */
+        .col-name { border-right: 2px solid #e2e8f0; }
+
+        /* ── Rotated Subject Headers ── */
+        .th-subject {
+            width: 44px;
+            max-width: 44px;
+            height: 136px;
+            vertical-align: bottom;
+            padding: 0 0 6px 0;
+            text-align: center;
+            border-bottom: 2px solid #e2e8f0;
+            cursor: default;
+        }
+        .th-subject-text {
+            display: inline-block;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            font-size: 11px;
+            font-weight: 600;
+            color: #475569;
+            line-height: 1.2;
+            white-space: nowrap;
+            max-height: 120px;
+            overflow: hidden;
+        }
+        .th-subject:hover .th-subject-text { color: #4f46e5; }
+
+        /* Group separator */
+        .th-subject.group-start { border-left: 2px solid #c7d2fe; }
+        td.group-start { border-left: 2px solid #e0e7ff; }
+
+        /* ── Frozen header cells ── */
+        .th-fixed {
+            vertical-align: bottom;
+            padding: 8px 6px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #64748b;
+            text-align: center;
+            border-bottom: 2px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        .th-fixed.col-name { text-align: left; padding-left: 10px; }
+
+        /* ── Body Rows ── */
+        #overview-table tbody tr { transition: background .1s; }
+        #overview-table tbody tr:hover td { background-color: #eef2ff !important; }
+        #overview-table tbody tr:nth-child(even) td { background: #f8fafc; }
+        #overview-table tbody tr:nth-child(odd)  td { background: #ffffff; }
+
+        /* keep background correct on sticky cols when hover */
+        #overview-table tbody tr:hover .col-no,
+        #overview-table tbody tr:hover .col-sid,
+        #overview-table tbody tr:hover .col-name { background-color: #eef2ff !important; }
+
+        /* ── Grade Cells ── */
+        .grade-cell {
+            width: 44px;
+            max-width: 44px;
+            text-align: center;
+            padding: 4px 2px;
+            font-weight: 700;
+            font-size: 12px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .grade-cell span {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 22px;
+            border-radius: 5px;
+            font-size: 11.5px;
+        }
+
+        .g4   span { background:#dcfce7; color:#166534; }
+        .g35  span { background:#d1fae5; color:#065f46; }
+        .g3   span { background:#dbeafe; color:#1e40af; }
+        .g25  span { background:#e0e7ff; color:#3730a3; }
+        .g2   span { background:#fef9c3; color:#854d0e; }
+        .g15  span { background:#ffedd5; color:#9a3412; }
+        .g1   span { background:#fee2e2; color:#991b1b; }
+        .g0   span { background:#f1f5f9; color:#ef4444; }
+        .gna  span { background:transparent; color:#cbd5e1; font-weight:400; font-size:13px; }
+
+        /* ── Body fixed cols ── */
+        .td-no {
+            padding: 6px 4px;
+            text-align: center;
+            font-size: 11px;
+            color: #94a3b8;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .td-sid {
+            padding: 6px 6px;
+            font-size: 11px;
+            color: #64748b;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .td-name {
+            padding: 6px 10px;
+            font-size: 12.5px;
+            color: #1e293b;
+            font-weight: 500;
+            border-bottom: 1px solid #f1f5f9;
+            border-right: 2px solid #e2e8f0;
+        }
+
+        /* ── Loading skeleton ── */
+        @keyframes shimmer {
+            0%   { background-position: -400px 0; }
+            100% { background-position:  400px 0; }
+        }
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 400px 100%;
+            animation: shimmer 1.2s infinite;
+            border-radius: 4px;
+        }
+
+        /* ── Stats bar ── */
+        .stat-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,.06);
+            border: 1px solid #e2e8f0;
+        }
+
+        /* ── Tooltip ── */
+        .th-subject[title]:hover::after {
+            content: attr(title);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: #fff;
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            white-space: nowrap;
+            z-index: 999;
+            pointer-events: none;
+        }
+        .th-subject { position: relative; }
+
+        /* ── Footer avg row ── */
+        #overview-table tfoot td {
+            position: sticky;
+            bottom: 0;
+            background: #f8f7ff;
+            border-top: 2px solid #c7d2fe;
+            font-size: 11px;
+            font-weight: 700;
+            color: #4f46e5;
+            padding: 5px 2px;
+            text-align: center;
+        }
+        #overview-table tfoot .col-no,
+        #overview-table tfoot .col-sid { background: #f8f7ff; }
+        #overview-table tfoot .col-name { background: #f8f7ff; border-right: 2px solid #e2e8f0; padding-left:10px; font-size:11px; color:#64748b; }
+
+        /* ── Print ── */
+        @media print {
+            .no-print { display: none !important; }
+            #overview-wrap { max-height: none; overflow: visible; }
+            body { background: white; }
+        }
+
+        /* ── Progress bar ── */
+        .prog-bar { height: 4px; border-radius: 2px; background: #e2e8f0; overflow: hidden; margin-top: 4px; }
+        .prog-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, #6366f1, #8b5cf6); transition: width .4s; }
+
+        /* ── Classroom pills ── */
+        .class-pill {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 4px 12px; border-radius: 99px;
+            font-size: 12px; font-weight: 600; cursor: pointer;
+            border: 1.5px solid #e2e8f0; background: #fff;
+            transition: all .15s;
+        }
+        .class-pill:hover { border-color: #6366f1; color: #4f46e5; background: #eef2ff; }
+        .class-pill.active { border-color: #6366f1; color: #fff; background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+        .class-pill.level-sep { pointer-events: none; background: transparent; border: none; color: #94a3b8; font-size: 11px; padding: 4px 6px; }
+    </style>
+</head>
+
+<body class="min-h-screen">
+
+    <!-- HEADER -->
+    <header class="bg-gradient-to-r from-indigo-700 to-violet-700 text-white shadow-lg no-print">
+        <div class="max-w-full px-5 py-3 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <a href="p5.html"
+                    class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+                    <i class="fa-solid fa-arrow-left text-sm"></i>
+                </a>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-table-cells text-indigo-200 text-sm"></i>
+                        <h1 class="text-base font-bold">ภาพรวม ปพ.5 — ทั้งโรงเรียน</h1>
+                    </div>
+                    <p id="teacher-name-display" class="text-indigo-200 text-xs mt-0.5"></p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="window.print()"
+                    class="flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs transition no-print">
+                    <i class="fa-solid fa-print"></i> พิมพ์
+                </button>
+                <button id="btn-logout"
+                    class="flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs transition no-print">
+                    <i class="fa-solid fa-right-from-bracket"></i> ออกจากระบบ
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- TOP FILTER BAR -->
+    <div class="px-5 py-3 no-print">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 px-5 py-4">
+            <div class="flex flex-wrap items-end gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">ปีการศึกษา</label>
+                    <select id="sel-year"
+                        class="border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none">
+                        <option value="">— กำลังโหลด —</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-indigo-600 mb-1">
+                        <i class="fa-solid fa-calendar-days mr-1 opacity-70"></i>ภาคเรียน
+                    </label>
+                    <select id="sel-sem"
+                        class="border-2 border-indigo-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none bg-indigo-50/40 font-semibold text-indigo-700">
+                        <option value="1">ภาคเรียนที่ 1</option>
+                        <option value="2">ภาคเรียนที่ 2</option>
+                    </select>
+                </div>
+                <button id="btn-refresh"
+                    class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-lg text-sm font-semibold shadow transition">
+                    <i class="fa-solid fa-arrows-rotate"></i> โหลดห้องเรียน
+                </button>
+                <div id="legend" class="hidden flex items-center gap-3 ml-auto flex-wrap">
+                    <span class="text-xs text-slate-400 font-medium">ระดับคะแนน:</span>
+                    <span class="text-xs px-2 py-0.5 rounded-md font-semibold bg-green-100 text-green-800">4</span>
+                    <span class="text-xs px-2 py-0.5 rounded-md font-semibold bg-emerald-100 text-emerald-800">3.5</span>
+                    <span class="text-xs px-2 py-0.5 rounded-md font-semibold bg-blue-100 text-blue-800">3</span>
+                    <span class="text-xs px-2 py-0.5 rounded-md font-semibold bg-indigo-100 text-indigo-800">2.5</span>
+                    <span class="text-xs px-2 py-0.5 rounded-md font-semibold bg-yellow-100 text-yellow-800">2</span>
+                    <span class="text-xs px-2 py-0.5 rounded-md font-semibold bg-orange-100 text-orange-800">1.5</span>
+                    <span class="text-xs px-2 py-0.5 rounded-md font-semibold bg-red-100 text-red-800">1</span>
+                    <span class="text-xs px-2 py-0.5 rounded-md font-semibold bg-red-200 text-red-900">0</span>
+                    <span class="text-xs px-2 py-0.5 rounded-md text-slate-300 font-normal">—ยังไม่กรอก</span>
+                </div>
+            </div>
+
+            <!-- Classroom Pill Selector -->
+            <div id="class-pills" class="hidden mt-4 pt-3 border-t border-slate-100">
+                <p class="text-xs text-slate-400 font-semibold mb-2">เลือกห้องเรียน:</p>
+                <div id="pills-wrap" class="flex flex-wrap gap-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STATS ROW -->
+    <div id="stats-row" class="hidden px-5 pb-2 no-print">
+        <div class="flex flex-wrap gap-3">
+            <div class="stat-card">
+                <div class="w-8 h-8 rounded-xl bg-indigo-100 flex items-center justify-center">
+                    <i class="fa-solid fa-users text-indigo-600 text-sm"></i>
+                </div>
+                <div>
+                    <div id="stat-students" class="text-lg font-bold text-slate-800">—</div>
+                    <div class="text-xs text-slate-400">นักเรียน</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="w-8 h-8 rounded-xl bg-violet-100 flex items-center justify-center">
+                    <i class="fa-solid fa-book text-violet-600 text-sm"></i>
+                </div>
+                <div>
+                    <div id="stat-subjects" class="text-lg font-bold text-slate-800">—</div>
+                    <div class="text-xs text-slate-400">วิชาทั้งหมด</div>
+                </div>
+            </div>
+            <div class="stat-card flex-1 min-w-[200px]">
+                <div class="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs text-slate-500">กรอกแล้ว</span>
+                        <span id="stat-pct" class="text-xs font-bold text-emerald-600">0%</span>
+                    </div>
+                    <div class="prog-bar mt-1">
+                        <div id="stat-prog" class="prog-fill" style="width:0%"></div>
+                    </div>
+                    <div class="text-xs text-slate-400 mt-0.5">
+                        <span id="stat-filled">0</span> / <span id="stat-total">0</span> ช่อง
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-500 text-sm"></i>
+                </div>
+                <div>
+                    <div id="stat-missing" class="text-lg font-bold text-amber-600">—</div>
+                    <div class="text-xs text-slate-400">ยังไม่กรอก</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="w-8 h-8 rounded-xl bg-red-100 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-red-500 text-sm"></i>
+                </div>
+                <div>
+                    <div id="stat-fail" class="text-lg font-bold text-red-500">—</div>
+                    <div class="text-xs text-slate-400">ไม่ผ่าน</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="w-8 h-8 rounded-xl bg-sky-100 flex items-center justify-center">
+                    <i class="fa-solid fa-star text-sky-500 text-sm"></i>
+                </div>
+                <div>
+                    <div id="stat-gpa" class="text-lg font-bold text-sky-600">—</div>
+                    <div class="text-xs text-slate-400">เกรดเฉลี่ยห้อง</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABLE AREA -->
+    <div class="px-5 pb-6">
+        <!-- Empty state -->
+        <div id="empty-state" class="text-center py-20 text-slate-400">
+            <i class="fa-solid fa-table-cells text-5xl mb-3 opacity-20"></i>
+            <p class="text-lg font-medium">เลือกปีการศึกษา ภาคเรียน และห้องเรียน</p>
+            <p class="text-sm mt-1">เพื่อดูภาพรวมคะแนนทั้งห้อง</p>
+        </div>
+
+        <!-- Loading state -->
+        <div id="loading-state" class="hidden">
+            <div class="bg-white rounded-2xl p-6">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="skeleton w-48 h-5 rounded"></div>
+                    <div class="skeleton w-32 h-5 rounded"></div>
+                </div>
+                <div class="space-y-2">
+                    <div class="skeleton w-full h-8 rounded"></div>
+                    <div class="skeleton w-full h-7 rounded"></div>
+                    <div class="skeleton w-full h-7 rounded"></div>
+                    <div class="skeleton w-full h-7 rounded"></div>
+                    <div class="skeleton w-full h-7 rounded"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table wrap -->
+        <div id="table-area" class="hidden">
+            <div class="flex items-center justify-between mb-2">
+                <div id="table-title" class="text-sm font-bold text-slate-700"></div>
+                <div class="text-xs text-slate-400 no-print">
+                    <i class="fa-solid fa-circle-info mr-1"></i>เลื่อนซ้าย-ขวาเพื่อดูวิชาเพิ่มเติม
+                </div>
+            </div>
+            <div id="overview-wrap">
+                <table id="overview-table">
+                    <thead id="ov-thead"></thead>
+                    <tbody id="ov-tbody"></tbody>
+                    <tfoot id="ov-tfoot"></tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { db, getTeacherSession, logoutTeacher, getSchoolSettings, getAcademicYears, scoreToGrade } from './js/teacher-auth.js';
+
+        // ── Auth ──────────────────────────────────────────────────────────────────
+        const teacher = getTeacherSession();
+        if (!teacher) { window.location.href = 'index.html?openTeacherLogin=1'; throw 0; }
+        document.getElementById('teacher-name-display').textContent = `${teacher.name} — ดูภาพรวม (อ่านอย่างเดียว)`;
+        document.getElementById('btn-logout').addEventListener('click', () => { logoutTeacher(); window.location.href = 'index.html'; });
+
+        // ── State ─────────────────────────────────────────────────────────────────
+        let CURRENT_YEAR = '';
+        let CURRENT_SEM  = 1;
+        let allClassrooms = [];   // { id, name, level, grade }
+        let activeClassId = null;
+
+        // ── Grade → CSS class ─────────────────────────────────────────────────────
+        const gradeClass = g => ({ '4':'g4','3.5':'g35','3':'g3','2.5':'g25','2':'g2','1.5':'g15','1':'g1','0':'g0' }[g] || 'gna');
+
+        // ── Subject group order ───────────────────────────────────────────────────
+        const GROUP_ORDER = ['ภาษาไทย','คณิตศาสตร์','วิทยาศาสตร์','สังคมศึกษา','สังคม','ประวัติ','ภูมิ','ศาสนา','ภาษาต่างประเทศ','ภาษาอังกฤษ','สุขศึกษา','พลศึกษา','ศิลปะ','ดนตรี','การงาน','คอมพิวเตอร์','เพิ่มเติม','กิจกรรม'];
+        function subjectSortKey(subj) {
+            const gn = subj.group_name || '';
+            const idx = GROUP_ORDER.findIndex(g => gn.includes(g));
+            return `${idx < 0 ? 99 : String(idx).padStart(2,'0')}_${subj.code || ''}`;
+        }
+
+        // ── Init ──────────────────────────────────────────────────────────────────
+        (async () => {
+            const [settings, years] = await Promise.all([getSchoolSettings(), getAcademicYears()]);
+            CURRENT_YEAR = String(settings.current_year || '');
+            CURRENT_SEM  = parseInt(settings.current_semester) || 1;
+
+            const selYear = document.getElementById('sel-year');
+            selYear.innerHTML = years.map(y => `<option value="${y}" ${y === CURRENT_YEAR ? 'selected' : ''}>${y}</option>`).join('');
+            document.getElementById('sel-sem').value = String(CURRENT_SEM);
+        })();
+
+        // ── Load Classrooms ───────────────────────────────────────────────────────
+        document.getElementById('btn-refresh').addEventListener('click', loadClassrooms);
+        document.getElementById('sel-year').addEventListener('change', loadClassrooms);
+        document.getElementById('sel-sem').addEventListener('change', loadClassrooms);
+
+        async function loadClassrooms() {
+            const year = document.getElementById('sel-year').value;
+            const sem  = document.getElementById('sel-sem').value;
+            if (!year) return;
+
+            const btn = document.getElementById('btn-refresh');
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังโหลด...';
+            btn.disabled = true;
+
+            try {
+                // ดึง classroom ทั้งหมดที่มี teacher_subjects ในปี+เทอมนั้น
+                const { data, error } = await db.from('teacher_subjects')
+                    .select('classroom_id, classrooms(id, name, level, grade)')
+                    .eq('academic_year', year)
+                    .eq('semester', parseInt(sem));
+                if (error) throw error;
+
+                const seen = new Set();
+                allClassrooms = [];
+                (data || []).forEach(r => {
+                    if (r.classrooms && !seen.has(r.classroom_id)) {
+                        seen.add(r.classroom_id);
+                        allClassrooms.push({ ...r.classrooms });
+                    }
+                });
+                allClassrooms.sort((a, b) => (parseInt(a.grade) || 0) - (parseInt(b.grade) || 0) || (a.name || '').localeCompare(b.name || '', 'th'));
+
+                renderClassPills();
+                document.getElementById('legend').classList.remove('hidden');
+
+                // Auto-select first classroom
+                if (allClassrooms.length > 0) {
+                    selectClass(allClassrooms[0].id);
+                }
+            } catch (e) {
+                Swal.fire({ icon: 'error', title: 'โหลดห้องเรียนไม่สำเร็จ', text: e.message });
+            } finally {
+                btn.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i> โหลดห้องเรียน';
+                btn.disabled = false;
+            }
+        }
+
+        // ── Render Classroom Pills ────────────────────────────────────────────────
+        function renderClassPills() {
+            const wrap = document.getElementById('pills-wrap');
+            wrap.innerHTML = '';
+
+            let lastLevelGroup = null;
+            allClassrooms.forEach(c => {
+                const gradeNum = parseInt(c.grade) || 0;
+                const levelGroup = gradeNum <= 6 ? 'ประถมศึกษา' : 'มัธยมศึกษา';
+                if (levelGroup !== lastLevelGroup) {
+                    const sep = document.createElement('span');
+                    sep.className = 'class-pill level-sep';
+                    sep.textContent = levelGroup + ':';
+                    wrap.appendChild(sep);
+                    lastLevelGroup = levelGroup;
+                }
+                const pill = document.createElement('button');
+                pill.className = 'class-pill';
+                pill.dataset.classId = c.id;
+                pill.innerHTML = `<i class="fa-solid fa-door-open text-[10px]"></i>${c.name}`;
+                pill.addEventListener('click', () => selectClass(c.id));
+                wrap.appendChild(pill);
+            });
+            document.getElementById('class-pills').classList.remove('hidden');
+        }
+
+        function selectClass(classId) {
+            activeClassId = classId;
+            document.querySelectorAll('.class-pill').forEach(p => {
+                p.classList.toggle('active', p.dataset.classId === String(classId));
+            });
+            loadOverview(classId);
+        }
+
+        // ── Load Overview Table ───────────────────────────────────────────────────
+        async function loadOverview(classId) {
+            const year = document.getElementById('sel-year').value;
+            const sem  = parseInt(document.getElementById('sel-sem').value);
+
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('table-area').classList.add('hidden');
+            document.getElementById('loading-state').classList.remove('hidden');
+            document.getElementById('stats-row').classList.add('hidden');
+
+            try {
+                // 1. นักเรียนในห้อง
+                let { data: students, error: sErr } = await db.from('students')
+                    .select('id, student_no, name')
+                    .eq('classroom_id', classId)
+                    .eq('status', 1);
+                if (sErr?.code === '42703') {
+                    ({ data: students } = await db.from('students')
+                        .select('id, student_no, name')
+                        .eq('classroom_id', classId)
+                        .eq('is_active', true));
+                }
+                students = (students || []).sort((a, b) => {
+                    const na = parseInt(a.student_no) || 0, nb = parseInt(b.student_no) || 0;
+                    return na - nb || (a.name || '').localeCompare(b.name || '', 'th');
+                });
+
+                // 2. วิชาทั้งหมดในห้องนี้ + เทอมนี้
+                const { data: tsRows, error: tErr } = await db.from('teacher_subjects')
+                    .select('id, subjects(id, code, name, group_name, credits)')
+                    .eq('classroom_id', classId)
+                    .eq('academic_year', year)
+                    .eq('semester', sem);
+                if (tErr) throw tErr;
+
+                // Deduplicate by subject_id (ถ้ามีครูหลายคนสอนวิชาเดียวกัน → รวมเป็นคอลัมน์เดียว)
+                const subjectMap = {};  // subjectId → { subject, tsIds[] }
+                (tsRows || []).forEach(r => {
+                    if (!r.subjects) return;
+                    const sid = r.subjects.id;
+                    if (!subjectMap[sid]) subjectMap[sid] = { subject: r.subjects, tsIds: [] };
+                    subjectMap[sid].tsIds.push(r.id);
+                });
+                const subjects = Object.values(subjectMap)
+                    .sort((a, b) => subjectSortKey(a.subject).localeCompare(subjectSortKey(b.subject)));
+
+                // 3. คะแนนทั้งหมด
+                const allTsIds = (tsRows || []).map(r => r.id);
+                let grades = [];
+                if (allTsIds.length > 0) {
+                    const { data: gData, error: gErr } = await db.from('p5_grades')
+                        .select('teacher_subject_id, student_id, grade, total_score, score_midterm, score_final')
+                        .in('teacher_subject_id', allTsIds)
+                        .eq('academic_year', year)
+                        .eq('semester', sem);
+                    if (gErr) throw gErr;
+                    grades = gData || [];
+                }
+
+                // Build grade lookup: gradeMap[studentId][subjectId] = gradeObj
+                // (ถ้าวิชาเดียวกันมีหลาย tsId → ใช้ record ที่ grade ไม่ว่าง)
+                const gradeMap = {};
+                grades.forEach(g => {
+                    // หา subjectId จาก tsId
+                    const ts = (tsRows || []).find(r => r.id === g.teacher_subject_id);
+                    if (!ts || !ts.subjects) return;
+                    const subjId = ts.subjects.id;
+                    const sid = g.student_id;
+                    if (!gradeMap[sid]) gradeMap[sid] = {};
+                    // ให้ความสำคัญ record ที่มี grade ก่อน
+                    if (!gradeMap[sid][subjId] || (g.grade && !gradeMap[sid][subjId].grade)) {
+                        gradeMap[sid][subjId] = g;
+                    }
+                });
+
+                // 4. Render
+                renderTable(students, subjects, gradeMap, year, sem, classId);
+                renderStats(students, subjects, gradeMap);
+
+            } catch (e) {
+                Swal.fire({ icon: 'error', title: 'โหลดข้อมูลไม่สำเร็จ', text: e.message });
+                document.getElementById('empty-state').classList.remove('hidden');
+            } finally {
+                document.getElementById('loading-state').classList.add('hidden');
+            }
+        }
+
+        // ── Render Table ──────────────────────────────────────────────────────────
+        function renderTable(students, subjects, gradeMap, year, sem, classId) {
+            const classroom = allClassrooms.find(c => String(c.id) === String(classId));
+            const className = classroom?.name || 'ห้องเรียน';
+            document.getElementById('table-title').innerHTML =
+                `<i class="fa-solid fa-door-open text-indigo-400 mr-1"></i>${className}
+                 <span class="text-slate-400 font-normal ml-2">ปีการศึกษา ${year} ภาคเรียนที่ ${sem}</span>
+                 <span class="ml-2 text-indigo-500 font-semibold">${subjects.length} วิชา</span>`;
+
+            // ── THEAD ──────────────────────────────────────────────────────────────
+            const thead = document.getElementById('ov-thead');
+            let headerHtml = `<tr>
+                <th class="th-fixed col-no">ที่</th>
+                <th class="th-fixed col-sid">เลขที่</th>
+                <th class="th-fixed col-name">ชื่อ–สกุล</th>`;
+
+            let lastGroup = null;
+            subjects.forEach((s, i) => {
+                const gn = s.subject.group_name || '';
+                const isGroupStart = gn !== lastGroup && lastGroup !== null;
+                lastGroup = gn;
+                const cls = isGroupStart ? 'th-subject group-start' : 'th-subject';
+                const label = s.subject.code || s.subject.name || '';
+                const fullName = `${s.subject.code || ''} ${s.subject.name || ''}`.trim();
+                headerHtml += `<th class="${cls}" title="${fullName}">
+                    <span class="th-subject-text">${label}</span>
+                </th>`;
+            });
+            headerHtml += `<th class="th-fixed" style="min-width:52px;border-left:2px solid #c7d2fe;">เฉลี่ย</th></tr>`;
+            thead.innerHTML = headerHtml;
+
+            // ── TBODY ──────────────────────────────────────────────────────────────
+            const tbody = document.getElementById('ov-tbody');
+            let bodyHtml = '';
+            students.forEach((s, i) => {
+                const sg = gradeMap[s.id] || {};
+                let sumGrade = 0, countGrade = 0;
+                let rowCells = '';
+                let lastGrp = null;
+
+                subjects.forEach(subj => {
+                    const gn = subj.subject.group_name || '';
+                    const isGroupStart = gn !== lastGrp && lastGrp !== null;
+                    lastGrp = gn;
+                    const g = sg[subj.subject.id];
+                    const gradeVal = g?.grade || '';
+                    const gClass = gradeClass(gradeVal);
+                    const display = gradeVal || '—';
+                    const tdCls = `grade-cell ${gClass}${isGroupStart ? ' group-start' : ''}`;
+                    rowCells += `<td class="${tdCls}"><span>${display}</span></td>`;
+                    if (gradeVal && gradeVal !== '0') {
+                        sumGrade += parseFloat(gradeVal);
+                        countGrade++;
+                    }
+                });
+
+                const avgGrade = countGrade > 0 ? (sumGrade / countGrade).toFixed(2) : '—';
+                const avgClass = countGrade > 0 ? gradeClass(String(parseFloat(avgGrade).toFixed(1).replace(/\.0$/,''))) : 'gna';
+                const trBg = i % 2 === 0 ? '' : '';
+                bodyHtml += `<tr>
+                    <td class="td-no col-no">${i + 1}</td>
+                    <td class="td-sid col-sid">${s.student_no || ''}</td>
+                    <td class="td-name col-name">${s.name || ''}</td>
+                    ${rowCells}
+                    <td class="grade-cell ${avgClass}" style="border-left:2px solid #e0e7ff;font-size:11px;">
+                        <span>${avgGrade}</span>
+                    </td>
+                </tr>`;
+            });
+            tbody.innerHTML = bodyHtml;
+
+            // ── TFOOT — avg per subject ────────────────────────────────────────────
+            const tfoot = document.getElementById('ov-tfoot');
+            let footHtml = `<tr>
+                <td class="col-no" style="text-align:center;">เฉลี่ย</td>
+                <td class="col-sid"></td>
+                <td class="col-name"></td>`;
+
+            subjects.forEach(subj => {
+                const vals = students.map(s => {
+                    const g = gradeMap[s.id]?.[subj.subject.id];
+                    return g?.grade ? parseFloat(g.grade) : null;
+                }).filter(v => v !== null);
+                const avg = vals.length > 0 ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2) : '—';
+                footHtml += `<td>${avg}</td>`;
+            });
+            footHtml += `<td style="border-left:2px solid #c7d2fe;"></td></tr>`;
+            tfoot.innerHTML = footHtml;
+
+            document.getElementById('table-area').classList.remove('hidden');
+        }
+
+        // ── Render Stats ──────────────────────────────────────────────────────────
+        function renderStats(students, subjects, gradeMap) {
+            const total = students.length * subjects.length;
+            let filled = 0, failed = 0, sumAll = 0, countAll = 0;
+            students.forEach(s => {
+                const sg = gradeMap[s.id] || {};
+                subjects.forEach(subj => {
+                    const g = sg[subj.subject.id];
+                    if (g?.grade) {
+                        filled++;
+                        const gv = parseFloat(g.grade);
+                        sumAll += gv; countAll++;
+                        if (gv < 1) failed++;
+                    }
+                });
+            });
+            const missing = total - filled;
+            const pct = total > 0 ? Math.round(filled / total * 100) : 0;
+            const gpa = countAll > 0 ? (sumAll / countAll).toFixed(2) : '—';
+
+            document.getElementById('stat-students').textContent = students.length;
+            document.getElementById('stat-subjects').textContent = subjects.length;
+            document.getElementById('stat-filled').textContent = filled;
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-pct').textContent = pct + '%';
+            document.getElementById('stat-prog').style.width = pct + '%';
+            document.getElementById('stat-missing').textContent = missing;
+            document.getElementById('stat-fail').textContent = failed;
+            document.getElementById('stat-gpa').textContent = gpa;
+            document.getElementById('stats-row').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
